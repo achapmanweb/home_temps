@@ -1,1 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Room Temperatures</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    .subtitle { color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 14px; border: 1px solid #334155; }
+    .card.cold { border-color: #ef4444; background: #2a161d; }
+    .room { font-size: 0.95rem; font-weight: 600; text-transform: capitalize; color: #cbd5e1; margin-bottom: 6px; }
+    .temp { font-size: 1.8rem; font-weight: 700; color: #38bdf8; }
+    .card.cold .temp { color: #f87171; }
+    .meta { font-size: 0.8rem; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; }
+    .low-batt { color: #fbbf24; font-weight: 600; }
+    .chart-box { background: #1e293b; border-radius: 12px; padding: 16px; border: 1px solid #334155; }
+    .controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    select, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 6px 10px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Home Room Temperatures</h1>
+    <div class="subtitle" id="lastUpdated">Loading latest readings...</div>
+    <div class="grid" id="cards"></div>
+    <div class="chart-box">
+      <div class="controls">
+        <strong>24-Hour Temperature Trend</strong>
+        <div>
+          <select id="roomSelect"><option value="ALL">All Rooms</option></select>
+          <button onclick="loadData()">Refresh</button>
+        </div>
+      </div>
+      <canvas id="tempChart" height="140"></canvas>
+    </div>
+  </div>
+
+  <script>
+    let allRows = [];
+    let chartInstance = null;
+    const palette = ["#38bdf8","#34d399","#fbbf24","#f87171","#a78bfa","#fb923c","#2dd4bf","#f472b6","#60a5fa","#a3e635"];
+
+    async function loadData() {
+      try {
+        const res = await fetch("Govee_Live_Log.csv?t=" + Date.now());
+        if (!res.ok) throw new Error("Waiting for first CSV upload");
+        const text = await res.text();
+        const lines = text.trim().split("\n").slice(1);
+        allRows = lines.map(line => {
+          const [room, ts, temp, hum, batt] = line.split(",");
+          return { room: room.trim(), ts: ts.trim(), temp: parseFloat(temp), hum: parseFloat(hum), batt: parseInt(batt) };
+        }).filter(r => r.room && !isNaN(r.temp));
+
+        renderCards();
+        populateDropdown();
+        renderChart();
+      } catch (e) {
+        document.getElementById("lastUpdated").textContent = "Waiting for first CSV upload from laptop...";
+      }
+    }
+
+    function renderCards() {
+      const latest = {};
+      allRows.forEach(r => { latest[r.room] = r; });
+      const rooms = Object.keys(latest).sort();
+      let newestTs = "";
+      const cardsEl = document.getElementById("cards");
+      cardsEl.innerHTML = "";
+
+      rooms.forEach(room => {
+        const r = latest[room];
+        if (r.ts > newestTs) newestTs = r.ts;
+        const coldClass = r.temp < 18.0 ? " cold" : "";
+        const battClass = r.batt <= 25 ? " class='low-batt'" : "";
+        cardsEl.innerHTML += `
+          <div class="card${coldClass}">
+            <div class="room">${room.replace("_", " ")}</div>
+            <div class="temp">${r.temp.toFixed(1)}°C</div>
+            <div class="meta">
+              <span>💧 ${r.hum.toFixed(0)}%</span>
+              <span${battClass}>🔋 ${r.batt}%</span>
+            </div>
+          </div>`;
+      });
+      if (newestTs) {
+        document.getElementById("lastUpdated").textContent = "Last logged: " + newestTs + " (auto-refreshes every 5 mins)";
+      }
+    }
+
+    function populateDropdown() {
+      const sel = document.getElementById("roomSelect");
+      const current = sel.value;
+      const rooms = [...new Set(allRows.map(r => r.room))].sort();
+      sel.innerHTML = '<option value="ALL">All Rooms</option>' + rooms.map(r => `<option value="${r}">${r.replace("_"," ")}</option>`).join("");
+      if (rooms.includes(current)) sel.value = current;
+      sel.onchange = renderChart;
+    }
+
+    function renderChart() {
+      const chosen = document.getElementById("roomSelect").value;
+      const recent = allRows.slice(-960);
+      const timestamps = [...new Set(recent.map(r => r.ts.slice(11, 16)))];
+      const rooms = chosen === "ALL" ? [...new Set(recent.map(r => r.room))].sort() : [chosen];
+
+      const datasets = rooms.map((room, idx) => {
+        const map = {};
+        recent.filter(r => r.room === room).forEach(r => { map[r.ts.slice(11, 16)] = r.temp; });
+        return {
+          label: room.replace("_", " "),
+          data: timestamps.map(t => map[t] ?? null),
+          borderColor: palette[idx % palette.length],
+          borderWidth: 2,
+          pointRadius: 2,
+          spanGaps: true,
+          tension: 0.25
+        };
+      });
+
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(document.getElementById("tempChart"), {
+        type: "line",
+        data: { labels: timestamps, datasets },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: "#cbd5e1", boxWidth: 12 } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8", maxTicksLimit: 12 }, grid: { color: "#334155" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+          }
+        }
+      });
+    }
+
+    loadData();
+    setInterval(loadData, 300000);
+  </script>
+</body>
+</html>
 
