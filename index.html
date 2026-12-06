@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home Room Temperatures & Humidity</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
     .container { max-width: 1600px; margin: 0 auto; }
@@ -22,11 +22,11 @@
     .low-batt { color: #fbbf24; font-weight: 600; }
     .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
-    .chart-box { background: #1e293b; border-radius: 12px; padding: 16px; border: 1px solid #334155; margin-bottom: 16px; }
+    .chart-box { background: #1e293b; border-radius: 12px; padding: 16px; border: 1px solid #334155; }
     .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
     .chart-title { font-weight: 600; font-size: 0.95rem; }
     select, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 5px 10px; font-size: 0.85rem; cursor: pointer; }
-    canvas { max-height: 290px; }
+    canvas { max-height: 270px; }
   </style>
 </head>
 <body>
@@ -37,27 +37,38 @@
       <button onclick="loadData()">Refresh</button>
     </div>
     <div class="grid" id="cards"></div>
+
+    <!-- Row 1: Split Temperature Charts -->
     <div class="charts-row">
-      <div class="chart-box" style="margin-bottom: 0;">
+      <div class="chart-box">
         <div class="chart-header"><span class="chart-title">Bedrooms, Bathroom & Toilet (°C)</span></div>
-        <canvas id="group1Chart"></canvas>
+        <canvas id="tempGroup1"></canvas>
       </div>
-      <div class="chart-box" style="margin-bottom: 0;">
+      <div class="chart-box">
         <div class="chart-header">
           <span class="chart-title">Living Areas & Testing (°C)</span>
-          <select id="group2Select" onchange="renderAllCharts()"></select>
+          <select id="tempGroup2Select" onchange="renderAllCharts()"></select>
         </div>
-        <canvas id="group2Chart"></canvas>
+        <canvas id="tempGroup2"></canvas>
       </div>
     </div>
-    <div class="chart-box">
-      <div class="chart-header">
-        <span class="chart-title">24-Hour Relative Humidity (%)</span>
-        <select id="humRoomSelect" onchange="renderAllCharts()"></select>
+
+    <!-- Row 2: Split Humidity Charts -->
+    <div class="charts-row">
+      <div class="chart-box">
+        <div class="chart-header"><span class="chart-title">Bedrooms, Bathroom & Toilet Humidity (%)</span></div>
+        <canvas id="humGroup1"></canvas>
       </div>
-      <canvas id="humidityChart"></canvas>
+      <div class="chart-box">
+        <div class="chart-header">
+          <span class="chart-title">Living Areas & Testing Humidity (%)</span>
+          <select id="humGroup2Select" onchange="renderAllCharts()"></select>
+        </div>
+        <canvas id="humGroup2"></canvas>
+      </div>
     </div>
   </div>
+
   <script>
     const GROUP1 = ["Bedroom", "jess", "toilet", "bathroom"];
     const GROUP2 = ["living_room", "kitchen", "dining_room", "landing", "stairs", "testing"];
@@ -101,16 +112,12 @@
     }
 
     function populateDropdowns() {
-      const g2 = document.getElementById("group2Select"), curG2 = g2.value || "ALL_OTHER";
-      g2.innerHTML = `<option value="ALL_OTHER">All Other Rooms</option><option value="NO_TEST">Hide Testing</option>` +
-        GROUP2.map(rm => `<option value="${rm}">${rm.replace("_", " ")}</option>`).join("");
-      g2.value = [...g2.options].some(o => o.value === curG2) ? curG2 : "ALL_OTHER";
-
-      const hum = document.getElementById("humRoomSelect"), curHum = hum.value || "ALL";
-      const rooms = [...new Set(allRows.map(r => r.room))].sort();
-      hum.innerHTML = `<option value="ALL">All Rooms</option><option value="GROUP1">Bedroom, Jess, Toilet, Bathroom</option><option value="GROUP2">Living Areas & Testing</option>` +
-        rooms.map(rm => `<option value="${rm}">${rm.replace("_", " ")}</option>`).join("");
-      hum.value = [...hum.options].some(o => o.value === curHum) ? curHum : "ALL";
+      for (const id of ["tempGroup2Select", "humGroup2Select"]) {
+        const sel = document.getElementById(id), cur = sel.value || "ALL_OTHER";
+        sel.innerHTML = `<option value="ALL_OTHER">All Other Rooms</option><option value="NO_TEST">Hide Testing</option>` +
+          GROUP2.map(rm => `<option value="${rm}">${rm.replace("_", " ")}</option>`).join("");
+        sel.value = [...sel.options].some(o => o.value === cur) ? cur : "ALL_OTHER";
+      }
     }
 
     function snap15(ts) {
@@ -118,12 +125,13 @@
       return `${String(h).padStart(2, "0")}:${String(Math.floor(m / 15) * 15).padStart(2, "0")}`;
     }
 
-    function drawLineChart(id, roomList, field, refVal, refLabel, refColor, maxTicks) {
+    function drawLineChart(id, roomList, field, refVal, refLabel, refColor) {
       const recent = allRows.slice(-960);
       const labels = [...new Set(recent.map(r => snap15(r.ts)))];
+      const vals = [];
       const datasets = roomList.map((room, idx) => {
         const map = {};
-        recent.filter(r => r.room === room).forEach(r => { map[snap15(r.ts)] = r[field]; });
+        recent.filter(r => r.room === room).forEach(r => { map[snap15(r.ts)] = r[field]; vals.push(r[field]); });
         return {
           label: room.replace("_", " "),
           data: labels.map(l => map[l] ?? null),
@@ -132,7 +140,12 @@
           tension: 0.25, spanGaps: true, pointRadius: 2
         };
       });
-      datasets.push({ label: refLabel, data: labels.map(() => refVal), borderColor: refColor, borderDash: new Array(5, 5), pointRadius: 0, borderWidth: 1.5 });
+      const pad = field === "temp" ? 0.3 : 2;
+      const minV = vals.length ? Math.floor((Math.min(...vals) - pad) * 2) / 2 : 0;
+      const maxV = vals.length ? Math.ceil((Math.max(...vals) + pad) * 2) / 2 : 100;
+      if (refVal >= minV && refVal <= maxV) {
+        datasets.push({ label: refLabel, data: labels.map(() => refVal), borderColor: refColor, borderDash: new Array(5, 5), pointRadius: 0, borderWidth: 1.5 });
+      }
       if (charts[id]) charts[id].destroy();
       charts[id] = new Chart(document.getElementById(id), {
         type: "line",
@@ -142,21 +155,23 @@
           interaction: { mode: "index", intersect: false },
           plugins: { legend: { labels: { color: "#e2e8f0", boxWidth: 12, font: { size: 11 } } } },
           scales: {
-            x: { ticks: { color: "#94a3b8", maxTicksLimit: maxTicks }, grid: { color: "#334155" } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+            x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "#334155" } },
+            y: { min: minV, max: maxV, ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
           }
         }
       });
     }
 
+    function getGroup2Rooms(selectId) {
+      const f = document.getElementById(selectId).value;
+      return f === "NO_TEST" ? GROUP2.filter(r => r !== "testing") : (f === "ALL_OTHER" ? GROUP2 : [f]);
+    }
+
     function renderAllCharts() {
-      drawLineChart("group1Chart", GROUP1, "temp", 18.0, "18°C Min", "#ef4444", 10);
-      const g2Filter = document.getElementById("group2Select").value;
-      const g2Rooms = g2Filter === "NO_TEST" ? GROUP2.filter(r => r !== "testing") : (g2Filter === "ALL_OTHER" ? GROUP2 : [g2Filter]);
-      drawLineChart("group2Chart", g2Rooms, "temp", 18.0, "18°C Min", "#ef4444", 10);
-      const hFilter = document.getElementById("humRoomSelect").value;
-      const hRooms = hFilter === "GROUP1" ? GROUP1 : (hFilter === "GROUP2" ? GROUP2 : (hFilter === "ALL" ? [...GROUP1, ...GROUP2] : [hFilter]));
-      drawLineChart("humidityChart", hRooms, "hum", 65.0, "65% Damp Watch", "#fbbf24", 12);
+      drawLineChart("tempGroup1", GROUP1, "temp", 18.0, "18°C Min", "#ef4444");
+      drawLineChart("tempGroup2", getGroup2Rooms("tempGroup2Select"), "temp", 18.0, "18°C Min", "#ef4444");
+      drawLineChart("humGroup1", GROUP1, "hum", 65.0, "65% Damp Watch", "#fbbf24");
+      drawLineChart("humGroup2", getGroup2Rooms("humGroup2Select"), "hum", 65.0, "65% Damp Watch", "#fbbf24");
     }
 
     loadData();
@@ -164,4 +179,5 @@
   </script>
 </body>
 </html>
+
 
