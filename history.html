@@ -11,12 +11,15 @@
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .title-group h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; }
     button, a.nav-btn, input[type="date"] { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
     button:hover, a.nav-btn:hover { background: #30363d; }
     button.active { background: #1f6feb; border-color: #388bfd; color: #ffffff; font-weight: 600; }
     button.download-btn { background: #238636; border-color: #2ea043; color: #ffffff; font-weight: 600; margin-left: auto; }
     button.download-btn:hover { background: #2ea043; }
+    .room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 18px; background: #161b22; border: 1px solid #30363d; padding: 10px 12px; border-radius: 8px; }
+    .room-pill { border-radius: 999px; padding: 4px 11px; font-size: 0.8rem; font-weight: 600; opacity: 0.45; transition: 0.15s; }
+    .room-pill.on { opacity: 1; background: #1c2128; }
     .summary-wrap { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; margin-bottom: 18px; overflow-x: auto; }
     .summary-wrap h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left; }
@@ -41,6 +44,7 @@
   </header>
 
   <div class="controls">
+    <button id="btn-1d" onclick="loadPreset(1)">24 Hours</button>
     <button id="btn-7d" class="active" onclick="loadPreset(7)">Last 7 Days</button>
     <button id="btn-14d" onclick="loadPreset(14)">Last 14 Days</button>
     <button id="btn-30d" onclick="loadPreset(30)">Last 30 Days</button>
@@ -51,6 +55,8 @@
     <button onclick="loadCustomRange()">Load</button>
     <button class="download-btn" onclick="downloadFilteredCsv()">⬇ Download CSV</button>
   </div>
+
+  <div class="room-bar" id="room-toggles"></div>
 
   <div class="summary-wrap">
     <h2>Period Min / Average / Max Summary</h2>
@@ -87,15 +93,14 @@
     <div class="chart-box">
       <h2>Living Areas, Kitchen &amp; Hallways Humidity (%)</h2>
       <div class="canvas-wrap"><canvas id="humChart2"></canvas></div>
-      </div>
-      <div class="chart-box">
-  <h2>Bedrooms, Bathroom &amp; Toilet Condensation Buffer (°C)</h2>
-  <div class="canvas-wrap"><canvas id="spreadChart1"></canvas></div>
-</div>
-<div class="chart-box">
-  <h2>Living Areas, Kitchen &amp; Hallways Condensation Buffer (°C)</h2>
-  <div class="canvas-wrap"><canvas id="spreadChart2"></canvas></div>
-</div>
+    </div>
+    <div class="chart-box">
+      <h2>Bedrooms, Bathroom &amp; Toilet Condensation Buffer (°C)</h2>
+      <div class="canvas-wrap"><canvas id="spreadChart1"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h2>Living Areas, Kitchen &amp; Hallways Condensation Buffer (°C)</h2>
+      <div class="canvas-wrap"><canvas id="spreadChart2"></canvas></div>
     </div>
   </div>
 
@@ -115,6 +120,38 @@
 
     let charts = {};
     let loadedRows = [];
+    let lastSlotMap = new Map();
+    let enabledRooms = new Set(ROOM_CONFIG.map(r => r.key));
+
+    function renderRoomToggles() {
+      const bar = document.getElementById("room-toggles");
+      bar.innerHTML = `<span style="color:#8b949e; font-size:0.82rem; margin-right:4px;">Rooms:</span>`;
+      for (const r of ROOM_CONFIG) {
+        const isOn = enabledRooms.has(r.key);
+        const btn = document.createElement("button");
+        btn.className = "room-pill" + (isOn ? " on" : "");
+        btn.style.borderColor = isOn ? r.color : "#30363d";
+        btn.style.color = isOn ? r.color : "#8b949e";
+        btn.textContent = (isOn ? "✓ " : "") + r.label;
+        btn.onclick = () => {
+          if (enabledRooms.has(r.key)) enabledRooms.delete(r.key);
+          else enabledRooms.add(r.key);
+          renderRoomToggles();
+          renderCharts(lastSlotMap);
+        };
+        bar.appendChild(btn);
+      }
+      const allBtn = document.createElement("button");
+      allBtn.style.marginLeft = "auto";
+      allBtn.style.fontSize = "0.78rem";
+      allBtn.textContent = enabledRooms.size === ROOM_CONFIG.length ? "Hide All" : "Show All";
+      allBtn.onclick = () => {
+        enabledRooms = enabledRooms.size === ROOM_CONFIG.length ? new Set() : new Set(ROOM_CONFIG.map(r => r.key));
+        renderRoomToggles();
+        renderCharts(lastSlotMap);
+      };
+      bar.appendChild(allBtn);
+    }
 
     function toIsoDate(d) {
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -123,10 +160,11 @@
     function formatArchiveFile(d) {
       return "Archive_" + d.getFullYear() + "_" + String(d.getMonth() + 1).padStart(2, "0") + "_" + String(d.getDate()).padStart(2, "0") + ".csv";
     }
-function calcDewPoint(tempC, rh) {
-  const alpha = Math.log(rh / 100) + (17.625 * tempC) / (243.04 + tempC);
-  return (243.04 * alpha) / (17.625 - alpha);
-}
+
+    function calcDewPoint(tempC, rh) {
+      const alpha = Math.log(rh / 100) + (17.625 * tempC) / (243.04 + tempC);
+      return (243.04 * alpha) / (17.625 - alpha);
+    }
 
     function snapHour(tsStr) {
       const [datePart, timePart] = tsStr.split(" ");
@@ -145,7 +183,8 @@ function calcDewPoint(tempC, rh) {
     }
 
     function setActiveButton(days) {
-      ["btn-7d", "btn-14d", "btn-30d"].forEach(id => document.getElementById(id).classList.remove("active"));
+      ["btn-1d", "btn-7d", "btn-14d", "btn-30d"].forEach(id => document.getElementById(id).classList.remove("active"));
+      if (days === 1) document.getElementById("btn-1d").classList.add("active");
       if (days === 7) document.getElementById("btn-7d").classList.add("active");
       if (days === 14) document.getElementById("btn-14d").classList.add("active");
       if (days === 30) document.getElementById("btn-30d").classList.add("active");
@@ -154,10 +193,10 @@ function calcDewPoint(tempC, rh) {
     function loadPreset(days) {
       setActiveButton(days);
       const end = new Date();
-      const start = new Date(end.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
+      const start = new Date(end.getTime() - (days === 1 ? 1 : days - 1) * 24 * 60 * 60 * 1000);
       document.getElementById("start-date").value = toIsoDate(start);
       document.getElementById("end-date").value = toIsoDate(end);
-      loadDateRange(start, end);
+      loadDateRange(start, end, days === 1);
     }
 
     function loadCustomRange() {
@@ -165,10 +204,10 @@ function calcDewPoint(tempC, rh) {
       const sVal = document.getElementById("start-date").value;
       const eVal = document.getElementById("end-date").value;
       if (!sVal || !eVal) return;
-      loadDateRange(new Date(sVal + "T00:00:00"), new Date(eVal + "T23:59:59"));
+      loadDateRange(new Date(sVal + "T00:00:00"), new Date(eVal + "T23:59:59"), false);
     }
 
-    async function loadDateRange(startDate, endDate) {
+    async function loadDateRange(startDate, endDate, rolling24h = false) {
       const statusEl = document.getElementById("status-text");
       statusEl.textContent = "Loading archive files...";
 
@@ -196,6 +235,7 @@ function calcDewPoint(tempC, rh) {
           const hum = parseFloat(parts[3]);
           const batt = parseInt(parts[4], 10);
           if (isNaN(temp) || isNaN(hum)) continue;
+          if (rolling24h && new Date(ts.replace(" ", "T")).getTime() < startDate.getTime()) continue;
 
           loadedRows.push([room, ts, temp.toFixed(1), hum.toFixed(1), isNaN(batt) ? "" : batt]);
 
@@ -209,24 +249,25 @@ function calcDewPoint(tempC, rh) {
           st.sumH += hum;
           st.count++;
 
+          const spread = temp - calcDewPoint(temp, hum);
           const slot = snapHour(ts);
           if (!slotMap.has(slot)) slotMap.set(slot, {});
-          const spread = temp - calcDewPoint(temp, hum);
-const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
+          const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
           cell.sumT += temp;
           cell.sumH += hum;
-cell.sumS += spread;
- cell.n++;
+          cell.sumS += spread;
+          cell.n++;
           slotMap.get(slot)[room] = cell;
         }
       }
 
+      lastSlotMap = slotMap;
       statusEl.textContent = `Loaded ${loadedRows.length.toLocaleString()} readings across ${files.length} day(s).`;
       renderSummaryTable(stats);
       renderCharts(slotMap);
     }
 
-        function renderSummaryTable(stats) {
+    function renderSummaryTable(stats) {
       const tbody = document.getElementById("summary-body");
       tbody.innerHTML = "";
       for (const r of ROOM_CONFIG) {
@@ -237,15 +278,16 @@ cell.sumS += spread;
         } else {
           const avgT = (st.sumT / st.count).toFixed(1);
           const avgH = (st.sumH / st.count).toFixed(0);
-          tr.innerHTML =
-            `<td style="font-weight:600; color:${r.color};">${r.label}</td>` +
-            `<td>${st.minT.toFixed(1)}°C</td>` +
-            `<td><strong>${avgT}°C</strong></td>` +
-            `<td>${st.maxT.toFixed(1)}°C</td>` +
-            `<td>${st.minH.toFixed(0)}%</td>` +
-            `<td><strong>${avgH}%</strong></td>` +
-            `<td>${st.maxH.toFixed(0)}%</td>` +
-            `<td>${st.count}</td>`;
+          tr.innerHTML = `
+            <td style="font-weight:600; color:${r.color};">${r.label}</td>
+            <td>${st.minT.toFixed(1)}°C</td>
+            <td><strong>${avgT}°C</strong></td>
+            <td>${st.maxT.toFixed(1)}°C</td>
+            <td>${st.minH.toFixed(0)}%</td>
+            <td><strong>${avgH}%</strong></td>
+            <td>${st.maxH.toFixed(0)}%</td>
+            <td>${st.count}</td>
+          `;
         }
         tbody.appendChild(tr);
       }
@@ -257,7 +299,7 @@ cell.sumS += spread;
         label: refLabel,
         data: labels.map(() => refValue),
         borderColor: "#8b949e",
-        borderDash:[5,5],
+        borderDash: [5, 5],
         borderWidth: 1.5,
         pointRadius: 0,
         fill: false
@@ -283,7 +325,7 @@ cell.sumS += spread;
     function renderCharts(slotMap) {
       const sortedSlots = Array.from(slotMap.keys()).sort();
       const makeSets = (groupNum, field) =>
-        ROOM_CONFIG.filter(r => r.group === groupNum).map(r => ({
+        ROOM_CONFIG.filter(r => r.group === groupNum && enabledRooms.has(r.key)).map(r => ({
           label: r.label,
           data: sortedSlots.map(s => {
             const c = slotMap.get(s)[r.key];
@@ -297,20 +339,18 @@ cell.sumS += spread;
           tension: 0.25
         }));
 
-      buildChart("tempChart1", sortedSlots, makeSets(1, "sumT"), 18, "18°C Min", 14, 24);
-      buildChart("tempChart2", sortedSlots, makeSets(2, "sumT"), 18, "18°C Min", 14, 26);
-      buildChart("humChart1",  sortedSlots, makeSets(1, "sumH"), 65, "65% Damp Watch", 45, 75);
-      buildChart("humChart2",  sortedSlots, makeSets(2, "sumH"), 65, "65% Damp Watch", 45, 75);
-    buildChart("spreadChart1", sortedSlots, makeSets(1, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
-buildChart("spreadChart2", sortedSlots, makeSets(2, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
-
-    
+      buildChart("tempChart1",   sortedSlots, makeSets(1, "sumT"), 18,  "18°C Min", 14, 24);
+      buildChart("tempChart2",   sortedSlots, makeSets(2, "sumT"), 18,  "18°C Min", 14, 26);
+      buildChart("humChart1",    sortedSlots, makeSets(1, "sumH"), 65,  "65% Damp Watch", 45, 75);
+      buildChart("humChart2",    sortedSlots, makeSets(2, "sumH"), 65,  "65% Damp Watch", 45, 75);
+      buildChart("spreadChart1", sortedSlots, makeSets(1, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
+      buildChart("spreadChart2", sortedSlots, makeSets(2, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
     }
 
     function downloadFilteredCsv() {
       if (!loadedRows.length) return;
       const lines = ["Room,Date Time,Temperature_Celsius,Relative_Humidity,Battery_Pct"];
-      for (const r of loadedRows) lines.push(r.join(","));
+      for (const r of loadedRows) if (enabledRooms.has(r[0])) lines.push(r.join(","));
       const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
@@ -320,6 +360,7 @@ buildChart("spreadChart2", sortedSlots, makeSets(2, "sumS"), 6.5, "6.5°C Conden
       link.click();
     }
 
+    renderRoomToggles();
     loadPreset(7);
   </script>
 </body>
