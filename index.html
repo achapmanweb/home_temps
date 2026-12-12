@@ -4,178 +4,218 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home Room Temperatures & Humidity</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-    .container { max-width: 1600px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin: 0 0 4px; }
-    .subtitle { color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .grid { display: grid; grid-template-columns: repeat(10, minmax(115px, 1fr)); gap: 8px; margin-bottom: 18px; }
-    @media (max-width: 1280px) { .grid { grid-template-columns: repeat(5, 1fr); } }
-    @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-    .card { background: #1e293b; border-radius: 10px; padding: 10px; border: 1px solid #334155; }
-    .card.cold { border-color: #ef4444; background: #2a161d; }
-    .room-name { font-size: 0.8rem; color: #94a3b8; text-transform: capitalize; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .temp { font-size: 1.45rem; font-weight: 700; color: #38bdf8; }
-    .card.cold .temp { color: #f87171; }
-    .meta { font-size: 0.72rem; color: #cbd5e1; margin-top: 4px; display: flex; justify-content: space-between; }
-    .low-batt { color: #fbbf24; font-weight: 600; }
-    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
-    .chart-box { background: #1e293b; border-radius: 12px; padding: 16px; border: 1px solid #334155; }
-    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
-    .chart-title { font-weight: 600; font-size: 0.95rem; }
-    select, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 5px 10px; font-size: 0.85rem; cursor: pointer; }
-    canvas { max-height: 270px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0d1117; color: #e6edf3; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .title-group h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
+    .meta { font-size: 0.85rem; color: #8b949e; display: flex; align-items: center; gap: 10px; }
+    button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }
+    button:hover { background: #30363d; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-bottom: 20px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; border-top: 3px solid #58a6ff; }
+    .card.cold { border-top-color: #f85149; background: #1c1418; }
+    .card-room { font-size: 0.8rem; color: #8b949e; margin-bottom: 6px; text-transform: capitalize; }
+    .card-temp { font-size: 1.45rem; font-weight: 700; color: #58a6ff; margin-bottom: 6px; }
+    .card.cold .card-temp { color: #f85149; }
+    .card-sub { display: flex; justify-content: space-between; font-size: 0.76rem; color: #8b949e; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; }
+    .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+    .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
+    .canvas-wrap { position: relative; height: 250px; }
+    @media (max-width: 520px) { .charts { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Home Room Temperatures & Humidity</h1>
-    <div class="subtitle">
-      <span id="lastUpdated">Loading live data...</span>
-      <button onclick="loadData()">Refresh</button>
-    </div>
-    <div class="grid" id="cards"></div>
-
-    <!-- Row 1: Split Temperature Charts -->
-    <div class="charts-row">
-      <div class="chart-box">
-        <div class="chart-header"><span class="chart-title">Bedrooms, Bathroom & Toilet (°C)</span></div>
-        <canvas id="tempGroup1"></canvas>
-      </div>
-      <div class="chart-box">
-        <div class="chart-header">
-          <span class="chart-title">Living Areas & Testing (°C)</span>
-          <select id="tempGroup2Select" onchange="renderAllCharts()"></select>
-        </div>
-        <canvas id="tempGroup2"></canvas>
+  <header>
+    <div class="title-group">
+      <h1>Home Room Temperatures &amp; Humidity</h1>
+      <div class="meta">
+        <span id="last-updated">Loading daily archives...</span>
+        <button onclick="loadDashboard()">Refresh</button>
       </div>
     </div>
+  </header>
 
-    <!-- Row 2: Split Humidity Charts -->
-    <div class="charts-row">
-      <div class="chart-box">
-        <div class="chart-header"><span class="chart-title">Bedrooms, Bathroom & Toilet Humidity (%)</span></div>
-        <canvas id="humGroup1"></canvas>
-      </div>
-      <div class="chart-box">
-        <div class="chart-header">
-          <span class="chart-title">Living Areas & Testing Humidity (%)</span>
-          <select id="humGroup2Select" onchange="renderAllCharts()"></select>
-        </div>
-        <canvas id="humGroup2"></canvas>
-      </div>
+  <div class="cards" id="room-cards"></div>
+
+  <div class="charts">
+    <div class="chart-box">
+      <h2>Bedrooms, Bathroom &amp; Toilet (°C)</h2>
+      <div class="canvas-wrap"><canvas id="tempChart1"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h2>Living Areas, Kitchen &amp; Hallways (°C)</h2>
+      <div class="canvas-wrap"><canvas id="tempChart2"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h2>Bedrooms, Bathroom &amp; Toilet Humidity (%)</h2>
+      <div class="canvas-wrap"><canvas id="humChart1"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h2>Living Areas, Kitchen &amp; Hallways Humidity (%)</h2>
+      <div class="canvas-wrap"><canvas id="humChart2"></canvas></div>
     </div>
   </div>
 
   <script>
-    const GROUP1 = ["Bedroom", "jess", "toilet", "bathroom"];
-    const GROUP2 = ["living_room", "kitchen", "dining_room", "landing", "stairs", "testing"];
-    const COLORS = ["#38bdf8", "#f472b6", "#4ade80", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf", "#f97316", "#60a5fa", "#e879f9"];
-    let allRows = [], charts = {};
+    const ROOM_CONFIG = [
+      { key: "Bedroom",     label: "Bedroom",     color: "#58a6ff", group: 1 },
+      { key: "jess",        label: "Jess",        color: "#f778ba", group: 1 },
+      { key: "toilet",      label: "Toilet",      color: "#d2a8ff", group: 1 },
+      { key: "bathroom",    label: "Bathroom",    color: "#3fb950", group: 1 },
+      { key: "living_room", label: "Living Room", color: "#58a6ff", group: 2 },
+      { key: "kitchen",     label: "Kitchen",     color: "#ffa657", group: 2 },
+      { key: "dining_room", label: "Dining Room", color: "#3fb950", group: 2 },
+      { key: "landing",     label: "Landing",     color: "#d2a8ff", group: 2 },
+      { key: "stairs",      label: "Stairs",      color: "#f778ba", group: 2 },
+      { key: "testing",     label: "Testing",     color: "#8b949e", group: 2 }
+    ];
 
-    async function loadData() {
+    let charts = {};
+
+    function formatArchiveDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `Archive_${y}_${m}_${d}.csv`;
+    }
+
+    function snap15(tsStr) {
+      const [datePart, timePart] = tsStr.split(" ");
+      if (!timePart) return tsStr;
+      const [hh, mm] = timePart.split(":");
+      const q = String(Math.floor(parseInt(mm, 10) / 15) * 15).padStart(2, "0");
+      return `${datePart} ${hh}:${q}`;
+    }
+
+    async function fetchArchiveText(filename) {
       try {
-        const res = await fetch("Govee_Live_Log.csv?t=" + Date.now());
-        const text = await res.text();
-        allRows = text.trim().split("\n").slice(1).map(line => {
-          const [room, ts, temp, hum, batt] = line.split(",");
-          return { room: room?.trim(), ts: ts?.trim(), temp: parseFloat(temp), hum: parseFloat(hum), batt: parseInt(batt, 10) };
-        }).filter(r => r.room && !isNaN(r.temp));
-        renderCards();
-        populateDropdowns();
-        renderAllCharts();
+        const res = await fetch(`${filename}?t=${Date.now()}`);
+        if (!res.ok) return "";
+        return await res.text();
       } catch (e) {
-        document.getElementById("lastUpdated").textContent = "Could not load CSV data.";
+        return "";
       }
     }
 
-    function renderCards() {
-      const latest = {};
-      for (const r of allRows) latest[r.room] = r;
-      const ordered = [...GROUP1, ...GROUP2, ...Object.keys(latest)].filter((v, i, a) => a.indexOf(v) === i);
-      const cardsDiv = document.getElementById("cards");
-      cardsDiv.innerHTML = "";
-      let newestTs = "";
-      for (const room of ordered) {
-        const r = latest[room];
-        if (!r) continue;
-        if (r.ts > newestTs) newestTs = r.ts;
-        cardsDiv.innerHTML += `<div class="card${r.temp < 18.0 ? " cold" : ""}">
-          <div class="room-name">${r.room.replace("_", " ")}</div>
-          <div class="temp">${r.temp.toFixed(1)}°C</div>
-          <div class="meta"><span>💧 ${r.hum.toFixed(0)}%</span><span class="${r.batt <= 25 ? "low-batt" : ""}">🔋 ${r.batt}%</span></div>
-        </div>`;
+    async function loadDashboard() {
+      const now = new Date();
+      const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const files = [formatArchiveDate(yesterday), formatArchiveDate(now)];
+
+      const texts = await Promise.all(files.map(fetchArchiveText));
+      const allLines = texts.join("\n").split(/\r?\n/);
+
+      const cutoffMs = now.getTime() - 24 * 60 * 60 * 1000;
+      const latestByRoom = {};
+      const slotMap = new Map();
+      let latestTimestamp = "";
+
+      for (const line of allLines) {
+        if (!line || line.startsWith("Room")) continue;
+        const parts = line.split(",");
+        if (parts.length < 5) continue;
+
+        const room = parts[0].trim();
+        const ts = parts[1].trim();
+        const temp = parseFloat(parts[2]);
+        const hum = parseFloat(parts[3]);
+        const batt = parseInt(parts[4], 10);
+        if (isNaN(temp) || isNaN(hum)) continue;
+
+        const parsedDate = new Date(ts.replace(" ", "T"));
+        if (isNaN(parsedDate.getTime()) || parsedDate.getTime() < cutoffMs) continue;
+
+        if (!latestTimestamp || ts > latestTimestamp) latestTimestamp = ts;
+        if (!latestByRoom[room] || ts >= latestByRoom[room].ts) {
+          latestByRoom[room] = { ts, temp, hum, batt };
+        }
+
+        const slot = snap15(ts);
+        if (!slotMap.has(slot)) slotMap.set(slot, {});
+        slotMap.get(slot)[room] = { temp, hum };
       }
-      document.getElementById("lastUpdated").textContent = "Last logged: " + (newestTs || "No data");
+
+      document.getElementById("last-updated").textContent =
+        latestTimestamp ? `Last logged: ${latestTimestamp} (24h rolling archive)` : "No readings found in last 24h";
+
+      renderCards(latestByRoom);
+      renderAllCharts(slotMap);
     }
 
-    function populateDropdowns() {
-      for (const id of ["tempGroup2Select", "humGroup2Select"]) {
-        const sel = document.getElementById(id), cur = sel.value || "ALL_OTHER";
-        sel.innerHTML = `<option value="ALL_OTHER">All Other Rooms</option><option value="NO_TEST">Hide Testing</option>` +
-          GROUP2.map(rm => `<option value="${rm}">${rm.replace("_", " ")}</option>`).join("");
-        sel.value = [...sel.options].some(o => o.value === cur) ? cur : "ALL_OTHER";
+    function renderCards(latestByRoom) {
+      const container = document.getElementById("room-cards");
+      container.innerHTML = "";
+      for (const r of ROOM_CONFIG) {
+        const d = latestByRoom[r.key];
+        const cold = d && d.temp < 18.0;
+        const card = document.createElement("div");
+        card.className = "card" + (cold ? " cold" : "");
+        card.innerHTML = `
+          <div class="card-room">${r.label}</div>
+          <div class="card-temp">${d ? d.temp.toFixed(1) + "°C" : "--"}</div>
+          <div class="card-sub">
+            <span>💧 ${d ? d.hum.toFixed(0) + "%" : "--"}</span>
+            <span>🔋 ${d && !isNaN(d.batt) ? d.batt + "%" : "--"}</span>
+          </div>
+        `;
+        container.appendChild(card);
       }
     }
 
-    function snap15(ts) {
-      const [h, m] = ts.slice(11, 16).split(":").map(Number);
-      return `${String(h).padStart(2, "0")}:${String(Math.floor(m / 15) * 15).padStart(2, "0")}`;
-    }
-
-    function drawLineChart(id, roomList, field, refVal, refLabel, refColor) {
-      const recent = allRows.slice(-960);
-      const labels = [...new Set(recent.map(r => snap15(r.ts)))];
-      const vals = [];
-      const datasets = roomList.map((room, idx) => {
-        const map = {};
-        recent.filter(r => r.room === room).forEach(r => { map[snap15(r.ts)] = r[field]; vals.push(r[field]); });
-        return {
-          label: room.replace("_", " "),
-          data: labels.map(l => map[l] ?? null),
-          borderColor: COLORS[idx % COLORS.length],
-          backgroundColor: COLORS[idx % COLORS.length],
-          tension: 0.25, spanGaps: true, pointRadius: 2
-        };
+    function buildChart(canvasId, labels, datasets, refValue, refLabel, yMin, yMax) {
+      if (charts[canvasId]) charts[canvasId].destroy();
+      datasets.push({
+        label: refLabel,
+        data: labels.map(() => refValue),
+        borderColor: "#8b949e",
+        borderDash:,
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false
       });
-      const pad = field === "temp" ? 0.3 : 2;
-      const minV = vals.length ? Math.floor((Math.min(...vals) - pad) * 2) / 2 : 0;
-      const maxV = vals.length ? Math.ceil((Math.max(...vals) + pad) * 2) / 2 : 100;
-      if (refVal >= minV && refVal <= maxV) {
-        datasets.push({ label: refLabel, data: labels.map(() => refVal), borderColor: refColor, borderDash: new Array(5, 5), pointRadius: 0, borderWidth: 1.5 });
-      }
-      if (charts[id]) charts[id].destroy();
-      charts[id] = new Chart(document.getElementById(id), {
+
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      charts[canvasId] = new Chart(ctx, {
         type: "line",
-        data: { labels, datasets },
+        data: { labels: labels.map(l => l.slice(11)), datasets },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
-          plugins: { legend: { labels: { color: "#e2e8f0", boxWidth: 12, font: { size: 11 } } } },
+          plugins: { legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 11 } } } },
           scales: {
-            x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "#334155" } },
-            y: { min: minV, max: maxV, ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+            x: { ticks: { color: "#8b949e", maxTicksLimit: 10 }, grid: { color: "#21262d" } },
+            y: { suggestedMin: yMin, suggestedMax: yMax, ticks: { color: "#8b949e" }, grid: { color: "#21262d" } }
           }
         }
       });
     }
 
-    function getGroup2Rooms(selectId) {
-      const f = document.getElementById(selectId).value;
-      return f === "NO_TEST" ? GROUP2.filter(r => r !== "testing") : (f === "ALL_OTHER" ? GROUP2 : [f]);
+    function renderAllCharts(slotMap) {
+      const sortedSlots = Array.from(slotMap.keys()).sort();
+      const makeSets = (groupNum, field) =>
+        ROOM_CONFIG.filter(r => r.group === groupNum).map(r => ({
+          label: r.label,
+          data: sortedSlots.map(s => slotMap.get(s)[r.key] ? slotMap.get(s)[r.key][field] : null),
+          borderColor: r.color,
+          backgroundColor: r.color,
+          borderWidth: 2,
+          pointRadius: 1.5,
+          spanGaps: true,
+          tension: 0.25
+        }));
+
+      buildChart("tempChart1", sortedSlots, makeSets(1, "temp"), 18, "18°C Min", 15, 24);
+      buildChart("tempChart2", sortedSlots, makeSets(2, "temp"), 18, "18°C Min", 15, 25);
+      buildChart("humChart1",  sortedSlots, makeSets(1, "hum"),  65, "65% Damp Watch", 45, 75);
+      buildChart("humChart2",  sortedSlots, makeSets(2, "hum"),  65, "65% Damp Watch", 45, 75);
     }
 
-    function renderAllCharts() {
-      drawLineChart("tempGroup1", GROUP1, "temp", 18.0, "18°C Min", "#ef4444");
-      drawLineChart("tempGroup2", getGroup2Rooms("tempGroup2Select"), "temp", 18.0, "18°C Min", "#ef4444");
-      drawLineChart("humGroup1", GROUP1, "hum", 65.0, "65% Damp Watch", "#fbbf24");
-      drawLineChart("humGroup2", getGroup2Rooms("humGroup2Select"), "hum", 65.0, "65% Damp Watch", "#fbbf24");
-    }
-
-    loadData();
-    setInterval(loadData, 300000);
+    loadDashboard();
+    setInterval(loadDashboard, 5 * 60 * 1000);
   </script>
 </body>
 </html>
