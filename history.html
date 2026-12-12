@@ -87,6 +87,15 @@
     <div class="chart-box">
       <h2>Living Areas, Kitchen &amp; Hallways Humidity (%)</h2>
       <div class="canvas-wrap"><canvas id="humChart2"></canvas></div>
+      <div class="chart-box">
+  <h2>Bedrooms, Bathroom &amp; Toilet Condensation Buffer (°C)</h2>
+  <div class="canvas-wrap"><canvas id="spreadChart1"></canvas></div>
+</div>
+<div class="chart-box">
+  <h2>Living Areas, Kitchen &amp; Hallways Condensation Buffer (°C)</h2>
+  <div class="canvas-wrap"><canvas id="spreadChart2"></canvas></div>
+</div>
+
     </div>
   </div>
 
@@ -114,6 +123,10 @@
     function formatArchiveFile(d) {
       return "Archive_" + d.getFullYear() + "_" + String(d.getMonth() + 1).padStart(2, "0") + "_" + String(d.getDate()).padStart(2, "0") + ".csv";
     }
+function calcDewPoint(tempC, rh) {
+  const alpha = Math.log(rh / 100) + (17.625 * tempC) / (243.04 + tempC);
+  return (243.04 * alpha) / (17.625 - alpha);
+}
 
     function snapHour(tsStr) {
       const [datePart, timePart] = tsStr.split(" ");
@@ -198,10 +211,12 @@
 
           const slot = snapHour(ts);
           if (!slotMap.has(slot)) slotMap.set(slot, {});
-          const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, n: 0 };
+          const spread = temp - calcDewPoint(temp, hum);
+const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
           cell.sumT += temp;
           cell.sumH += hum;
-          cell.n++;
+cell.sumS += spread;
+ cell.n++;
           slotMap.get(slot)[room] = cell;
         }
       }
@@ -286,6 +301,10 @@
       buildChart("tempChart2", sortedSlots, makeSets(2, "sumT"), 18, "18°C Min", 14, 26);
       buildChart("humChart1",  sortedSlots, makeSets(1, "sumH"), 65, "65% Damp Watch", 45, 75);
       buildChart("humChart2",  sortedSlots, makeSets(2, "sumH"), 65, "65% Damp Watch", 45, 75);
+    buildChart("spreadChart1", sortedSlots, makeSets(1, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
+buildChart("spreadChart2", sortedSlots, makeSets(2, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
+
+    
     }
 
     function downloadFilteredCsv() {
