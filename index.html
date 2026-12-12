@@ -13,7 +13,9 @@
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; align-items: center; gap: 10px; }
     button, a.nav-btn { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; }
     button:hover, a.nav-btn:hover { background: #30363d; }
-         .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; margin-bottom: 22px; }
+             .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+    @media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
     .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; border-top: 3px solid #58a6ff; }
     .card.cold { border-top-color: #f85149; background: #1c1418; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -23,12 +25,18 @@
     .card-temp-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
     .card-temp { font-size: 1.85rem; font-weight: 700; color: #58a6ff; }
     .card.cold .card-temp { color: #f85149; }
-    .trend { font-size: 1.15rem; font-weight: 700; }
+        .trend { font-size: 1.45rem; font-weight: 800; line-height: 1; }
     .trend.up { color: #ffa657; }
     .trend.down { color: #58a6ff; }
     .trend.flat { color: #8b949e; }
-    .card-hl { font-size: 0.85rem; color: #c9d1d9; margin-bottom: 8px; }
-    .card-sub { display: flex; justify-content: space-between; font-size: 0.86rem; color: #e6edf3; border-top: 1px solid #21262d; padding-top: 6px; font-weight: 500; }
+    .card-hl { font-size: 0.96rem; font-weight: 600; margin-bottom: 8px; display: flex; gap: 12px; }
+    .hl-high { color: #f85149; }
+    .hl-low { color: #58a6ff; }
+    .card-sub { display: flex; justify-content: space-between; align-items: center; font-size: 0.98rem; color: #e6edf3; border-top: 1px solid #21262d; padding-top: 7px; font-weight: 600; }
+    .hum-low { color: #ffa657; font-weight: 700; }
+    .hum-ok { color: #3fb950; font-weight: 700; }
+    .hum-high { color: #f85149; font-weight: 700; }
+
 .dp-warn { color: #d29922; font-weight: 700; }
 .dp-risk { color: #f85149; font-weight: 700; }
 .card.stale { border-top-color: #d29922; opacity: 0.88; }
