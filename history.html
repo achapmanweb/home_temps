@@ -157,8 +157,9 @@
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
-    function formatArchiveFile(d) {
-      return "Archive_" + d.getFullYear() + "_" + String(d.getMonth() + 1).padStart(2, "0") + "_" + String(d.getDate()).padStart(2, "0") + ".csv";
+    function getDayArchiveNames(d) {
+      const base = "Archive_" + d.getFullYear() + "_" + String(d.getMonth() + 1).padStart(2, "0") + "_" + String(d.getDate()).padStart(2, "0");
+      return [`${base}.csv`, `${base}_00.csv`, `${base}_06.csv`, `${base}_12.csv`, `${base}_18.csv`];
     }
 
     function calcDewPoint(tempC, rh) {
@@ -167,13 +168,12 @@
     }
 
     function snapSlot(tsStr, use15Min) {
-   const [datePart, timePart] = tsStr.split(" ");
-   if (!timePart) return tsStr;
-   const [hh, mm] = timePart.split(":");
-   const q = use15Min ? String(Math.floor(parseInt(mm, 10) / 15) * 15).padStart(2, "0") : "00";
-   return `${datePart.slice(5)} ${hh}:${q}`;
- }
-
+      const [datePart, timePart] = tsStr.split(" ");
+      if (!timePart) return tsStr;
+      const [hh, mm] = timePart.split(":");
+      const q = use15Min ? String(Math.floor(parseInt(mm, 10) / 15) * 15).padStart(2, "0") : "00";
+      return `${datePart.slice(5)} ${hh}:${q}`;
+    }
 
     async function fetchArchive(filename) {
       try {
@@ -214,10 +214,12 @@
       statusEl.textContent = "Loading archive files...";
 
       const files = [];
+      let dayCount = 0;
       const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
       const last = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
       while (cursor <= last) {
-        files.push(formatArchiveFile(cursor));
+        files.push(...getDayArchiveNames(cursor));
+        dayCount++;
         cursor.setDate(cursor.getDate() + 1);
       }
 
@@ -225,6 +227,7 @@
       loadedRows = [];
       const stats = {};
       const slotMap = new Map();
+      const use15Min = dayCount <= 3;
 
       for (const text of texts) {
         for (const line of text.split(/\r?\n/)) {
@@ -251,10 +254,9 @@
           st.sumH += hum;
           st.count++;
 
-          const spread = temp - calcDewPoint(temp, hum);
-                 const slot = snapSlot(ts, files.length <= 3);
-
+          const slot = snapSlot(ts, use15Min);
           if (!slotMap.has(slot)) slotMap.set(slot, {});
+          const spread = temp - calcDewPoint(temp, hum);
           const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
           cell.sumT += temp;
           cell.sumH += hum;
@@ -265,7 +267,7 @@
       }
 
       lastSlotMap = slotMap;
-      statusEl.textContent = `Loaded ${loadedRows.length.toLocaleString()} readings across ${files.length} day(s).`;
+      statusEl.textContent = `Loaded ${loadedRows.length.toLocaleString()} readings across ${dayCount} day(s)${use15Min ? " (15-min detail)" : " (hourly averages)"}.`;
       renderSummaryTable(stats);
       renderCharts(slotMap);
     }
@@ -281,16 +283,15 @@
         } else {
           const avgT = (st.sumT / st.count).toFixed(1);
           const avgH = (st.sumH / st.count).toFixed(0);
-          tr.innerHTML = `
-            <td style="font-weight:600; color:${r.color};">${r.label}</td>
-            <td>${st.minT.toFixed(1)}°C</td>
-            <td><strong>${avgT}°C</strong></td>
-            <td>${st.maxT.toFixed(1)}°C</td>
-            <td>${st.minH.toFixed(0)}%</td>
-            <td><strong>${avgH}%</strong></td>
-            <td>${st.maxH.toFixed(0)}%</td>
-            <td>${st.count}</td>
-          `;
+          tr.innerHTML =
+            `<td style="font-weight:600; color:${r.color};">${r.label}</td>` +
+            `<td>${st.minT.toFixed(1)}°C</td>` +
+            `<td><strong>${avgT}°C</strong></td>` +
+            `<td>${st.maxT.toFixed(1)}°C</td>` +
+            `<td>${st.minH.toFixed(0)}%</td>` +
+            `<td><strong>${avgH}%</strong></td>` +
+            `<td>${st.maxH.toFixed(0)}%</td>` +
+            `<td>${st.count}</td>`;
         }
         tbody.appendChild(tr);
       }
@@ -342,10 +343,10 @@
           tension: 0.25
         }));
 
-      buildChart("tempChart1",   sortedSlots, makeSets(1, "sumT"), 18,  "18°C Min", 14, 24);
-      buildChart("tempChart2",   sortedSlots, makeSets(2, "sumT"), 18,  "18°C Min", 14, 26);
-      buildChart("humChart1",    sortedSlots, makeSets(1, "sumH"), 65,  "65% Damp Watch", 45, 75);
-      buildChart("humChart2",    sortedSlots, makeSets(2, "sumH"), 65,  "65% Damp Watch", 45, 75);
+      buildChart("tempChart1", sortedSlots, makeSets(1, "sumT"), 18, "18°C Min", 14, 24);
+      buildChart("tempChart2", sortedSlots, makeSets(2, "sumT"), 18, "18°C Min", 14, 26);
+      buildChart("humChart1",  sortedSlots, makeSets(1, "sumH"), 65, "65% Damp Watch", 45, 75);
+      buildChart("humChart2",  sortedSlots, makeSets(2, "sumH"), 65, "65% Damp Watch", 45, 75);
       buildChart("spreadChart1", sortedSlots, makeSets(1, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
       buildChart("spreadChart2", sortedSlots, makeSets(2, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
     }

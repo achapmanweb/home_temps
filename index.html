@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home Room Temperatures & Humidity</title>
- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0d1117; color: #e6edf3; padding: 16px; }
@@ -13,19 +13,20 @@
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; align-items: center; gap: 10px; }
     button, a.nav-btn { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; }
     button:hover, a.nav-btn:hover { background: #30363d; }
-             .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
     @media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
     .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; border-top: 3px solid #58a6ff; }
     .card.cold { border-top-color: #f85149; background: #1c1418; }
+    .card.stale { border-top-color: #d29922; opacity: 0.88; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .card-room { font-size: 0.95rem; color: #c9d1d9; text-transform: capitalize; font-weight: 700; }
+    .stale-tag { color: #d29922; font-size: 0.74rem; font-weight: 700; margin-left: 5px; }
     .card-batt { font-size: 0.82rem; color: #8b949e; }
     .card-batt.low { color: #d29922; font-weight: 700; }
     .card-temp-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
     .card-temp { font-size: 1.85rem; font-weight: 700; color: #58a6ff; }
     .card.cold .card-temp { color: #f85149; }
-        .trend { font-size: 1.45rem; font-weight: 800; line-height: 1; }
+    .trend { font-size: 1.45rem; font-weight: 800; line-height: 1; }
     .trend.up { color: #ffa657; }
     .trend.down { color: #58a6ff; }
     .trend.flat { color: #8b949e; }
@@ -36,13 +37,8 @@
     .hum-low { color: #ffa657; font-weight: 700; }
     .hum-ok { color: #3fb950; font-weight: 700; }
     .hum-high { color: #f85149; font-weight: 700; }
-
-.dp-warn { color: #d29922; font-weight: 700; }
-.dp-risk { color: #f85149; font-weight: 700; }
-.card.stale { border-top-color: #d29922; opacity: 0.88; }
-.stale-tag { color: #d29922; font-size: 0.74rem; font-weight: 700; margin-left: 5px; }
-
-
+    .dp-warn { color: #d29922; font-weight: 700; }
+    .dp-risk { color: #f85149; font-weight: 700; }
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
@@ -99,16 +95,16 @@
 
     let charts = {};
 
-    function formatArchiveDate(dateObj) {
+    function getDayArchiveNames(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, "0");
       const d = String(dateObj.getDate()).padStart(2, "0");
-      return `Archive_${y}_${m}_${d}.csv`;
+      const base = `Archive_${y}_${m}_${d}`;
+      return [`${base}.csv`, `${base}_00.csv`, `${base}_06.csv`, `${base}_12.csv`, `${base}_18.csv`];
     }
 
     function calcDewPoint(tempC, rh) {
-      const a = 17.625;
-      const b = 243.04;
+      const a = 17.625, b = 243.04;
       const alpha = Math.log(rh / 100) + (a * tempC) / (b + tempC);
       return (b * alpha) / (a - alpha);
     }
@@ -124,8 +120,7 @@
     async function fetchArchiveText(filename) {
       try {
         const res = await fetch(`${filename}?t=${Date.now()}`);
-        if (!res.ok) return "";
-        return await res.text();
+        return res.ok ? await res.text() : "";
       } catch (e) {
         return "";
       }
@@ -134,7 +129,7 @@
     async function loadDashboard() {
       const now = new Date();
       const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-      const files = [formatArchiveDate(yesterday), formatArchiveDate(now)];
+      const files = [...getDayArchiveNames(yesterday), ...getDayArchiveNames(now)];
 
       const texts = await Promise.all(files.map(fetchArchiveText));
       const allLines = texts.join("\n").split(/\r?\n/);
@@ -171,13 +166,11 @@
       document.getElementById("last-updated").textContent =
         latestTimestamp ? `Last logged: ${latestTimestamp} (24h rolling archive)` : "No readings found in last 24h";
 
-renderCards(roomHistory, latestTimestamp);
-
+      renderCards(roomHistory, latestTimestamp);
       renderAllCharts(slotMap);
     }
 
-   function renderCards(roomHistory, latestTimestamp) {
-
+    function renderCards(roomHistory, latestTimestamp) {
       const container = document.getElementById("room-cards");
       container.innerHTML = "";
       for (const r of ROOM_CONFIG) {
@@ -191,50 +184,43 @@ renderCards(roomHistory, latestTimestamp);
           if (lowT === null || item.temp < lowT) lowT = item.temp;
         }
 
-        let trendSymbol = "→";
-        let trendClass = "flat";
-        let diffTitle = "Steady vs previous reading";
+        let trendSymbol = "→", trendClass = "flat", diffTitle = "Steady vs previous reading";
         if (d && prev) {
           const diff = d.temp - prev.temp;
-          if (diff > 0.05) {
-            trendSymbol = "↑";
-            trendClass = "up";
-            diffTitle = `+${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`;
-          } else if (diff < -0.05) {
-            trendSymbol = "↓";
-            trendClass = "down";
-            diffTitle = `${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`;
-          }
+          if (diff > 0.05) { trendSymbol = "↑"; trendClass = "up"; diffTitle = `+${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`; }
+          else if (diff < -0.05) { trendSymbol = "↓"; trendClass = "down"; diffTitle = `${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`; }
         }
 
-       const cold     = d && d.temp < 18.0;
-const latestMs = latestTimestamp ? new Date(latestTimestamp.replace(" ", "T")).getTime() : 0;
-const roomMs   = d ? new Date(d.ts.replace(" ", "T")).getTime() : 0;
-const isStale  = !d || (latestMs - roomMs > 10 * 60 * 1000);
-const staleTag = d && isStale ? `<span class="stale-tag">⚠ ${d.ts.slice(11, 16)}</span>` : (!d ? `<span class="stale-tag">⚠ No data</span>` : "");
+        const cold     = d && d.temp < 18.0;
+        const lowBatt  = d && !isNaN(d.batt) && d.batt <= 15;
+        const latestMs = latestTimestamp ? new Date(latestTimestamp.replace(" ", "T")).getTime() : 0;
+        const roomMs   = d ? new Date(d.ts.replace(" ", "T")).getTime() : 0;
+        const isStale  = !d || (latestMs - roomMs > 10 * 60 * 1000);
+        const staleTag = d && isStale ? `<span class="stale-tag">⚠ ${d.ts.slice(11, 16)}</span>` : (!d ? `<span class="stale-tag">⚠ No data</span>` : "");
 
-        const lowBatt = d && !isNaN(d.batt) && d.batt <= 15;
-        const dpNum = d ? calcDewPoint(d.temp, d.hum) : null;
-const dp    = dpNum !== null ? dpNum.toFixed(1) : "--";
-const spread = dpNum !== null ? (d.temp - dpNum) : 99;
-const dpCls  = spread <= 4.5 ? "dp-risk" : (spread <= 6.5 ? "dp-warn" : "");
-
+        const dpNum  = d ? calcDewPoint(d.temp, d.hum) : null;
+        const dp     = dpNum !== null ? dpNum.toFixed(1) : "--";
+        const spread = dpNum !== null ? (d.temp - dpNum) : 99;
+        const dpCls  = spread <= 4.5 ? "dp-risk" : (spread <= 6.5 ? "dp-warn" : "");
+        const humCls = !d ? "" : (d.hum < 40 ? "hum-low" : (d.hum > 60 ? "hum-high" : "hum-ok"));
 
         const card = document.createElement("div");
-       card.className = "card" + (cold ? " cold" : "") + (isStale ? " stale" : "");
-card.innerHTML = `
-  <div class="card-header">
-    <span class="card-room">${r.label}${staleTag}</span>
-
+        card.className = "card" + (cold ? " cold" : "") + (isStale ? " stale" : "");
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="card-room">${r.label}${staleTag}</span>
             <span class="card-batt${lowBatt ? " low" : ""}">🔋 ${d && !isNaN(d.batt) ? d.batt + "%" : "--"}</span>
           </div>
           <div class="card-temp-row">
             <span class="card-temp">${d ? d.temp.toFixed(1) + "°C" : "--"}</span>
             ${d ? `<span class="trend ${trendClass}" title="${diffTitle}">${trendSymbol}</span>` : ""}
           </div>
-          <div class="card-hl">H: ${highT !== null ? highT.toFixed(1) + "°" : "--"} &nbsp; L: ${lowT !== null ? lowT.toFixed(1) + "°" : "--"}</div>
+          <div class="card-hl">
+            <span class="hl-high">H: ${highT !== null ? highT.toFixed(1) + "°" : "--"}</span>
+            <span class="hl-low">L: ${lowT !== null ? lowT.toFixed(1) + "°" : "--"}</span>
+          </div>
           <div class="card-sub">
-            <span>💧 ${d ? d.hum.toFixed(0) + "%" : "--"}</span>
+            <span class="${humCls}">💧 ${d ? d.hum.toFixed(0) + "%" : "--"}</span>
             <span class="${dpCls}">DP: ${dp}°C</span>
           </div>
         `;
