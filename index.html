@@ -4,22 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home Room Temperatures & Humidity</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0d1117; color: #e6edf3; padding: 16px; }
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .title-group h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; align-items: center; gap: 10px; }
-    button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }
-    button:hover { background: #30363d; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-bottom: 20px; }
+    button, a.nav-btn { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; }
+    button:hover, a.nav-btn:hover { background: #30363d; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 20px; }
     .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; border-top: 3px solid #58a6ff; }
     .card.cold { border-top-color: #f85149; background: #1c1418; }
-    .card-room { font-size: 0.8rem; color: #8b949e; margin-bottom: 6px; text-transform: capitalize; }
-    .card-temp { font-size: 1.45rem; font-weight: 700; color: #58a6ff; margin-bottom: 6px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .card-room { font-size: 0.8rem; color: #8b949e; text-transform: capitalize; font-weight: 600; }
+    .card-batt { font-size: 0.72rem; color: #8b949e; }
+    .card-batt.low { color: #d29922; font-weight: 700; }
+    .card-temp-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
+    .card-temp { font-size: 1.45rem; font-weight: 700; color: #58a6ff; }
     .card.cold .card-temp { color: #f85149; }
-    .card-sub { display: flex; justify-content: space-between; font-size: 0.76rem; color: #8b949e; }
+    .trend { font-size: 0.95rem; font-weight: 700; }
+    .trend.up { color: #ffa657; }
+    .trend.down { color: #58a6ff; }
+    .trend.flat { color: #8b949e; }
+    .card-hl { font-size: 0.73rem; color: #8b949e; margin-bottom: 6px; }
+    .card-sub { display: flex; justify-content: space-between; font-size: 0.74rem; color: #c9d1d9; border-top: 1px solid #21262d; padding-top: 5px; }
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
@@ -36,11 +45,7 @@
         <button onclick="loadDashboard()">Refresh</button>
       </div>
     </div>
-        </div>
-  </div>
-  <a href="history.html" style="background:#21262d; color:#e6edf3; border:1px solid #30363d; padding:6px 12px; border-radius:6px; text-decoration:none; font-size:0.84rem;">📊 History &amp; Export →</a>
-</header>
-
+    <a href="history.html" class="nav-btn">📊 History &amp; Export →</a>
   </header>
 
   <div class="cards" id="room-cards"></div>
@@ -87,6 +92,13 @@
       return `Archive_${y}_${m}_${d}.csv`;
     }
 
+    function calcDewPoint(tempC, rh) {
+      const a = 17.625;
+      const b = 243.04;
+      const alpha = Math.log(rh / 100) + (a * tempC) / (b + tempC);
+      return (b * alpha) / (a - alpha);
+    }
+
     function snap15(tsStr) {
       const [datePart, timePart] = tsStr.split(" ");
       if (!timePart) return tsStr;
@@ -114,7 +126,7 @@
       const allLines = texts.join("\n").split(/\r?\n/);
 
       const cutoffMs = now.getTime() - 24 * 60 * 60 * 1000;
-      const latestByRoom = {};
+      const roomHistory = {};
       const slotMap = new Map();
       let latestTimestamp = "";
 
@@ -134,9 +146,8 @@
         if (isNaN(parsedDate.getTime()) || parsedDate.getTime() < cutoffMs) continue;
 
         if (!latestTimestamp || ts > latestTimestamp) latestTimestamp = ts;
-        if (!latestByRoom[room] || ts >= latestByRoom[room].ts) {
-          latestByRoom[room] = { ts, temp, hum, batt };
-        }
+        if (!roomHistory[room]) roomHistory[room] = [];
+        roomHistory[room].push({ ts, temp, hum, batt });
 
         const slot = snap15(ts);
         if (!slotMap.has(slot)) slotMap.set(slot, {});
@@ -146,24 +157,59 @@
       document.getElementById("last-updated").textContent =
         latestTimestamp ? `Last logged: ${latestTimestamp} (24h rolling archive)` : "No readings found in last 24h";
 
-      renderCards(latestByRoom);
+      renderCards(roomHistory);
       renderAllCharts(slotMap);
     }
 
-    function renderCards(latestByRoom) {
+    function renderCards(roomHistory) {
       const container = document.getElementById("room-cards");
       container.innerHTML = "";
       for (const r of ROOM_CONFIG) {
-        const d = latestByRoom[r.key];
+        const list = (roomHistory[r.key] || []).sort((a, b) => a.ts.localeCompare(b.ts));
+        const d = list.length ? list[list.length - 1] : null;
+        const prev = list.length >= 2 ? list[list.length - 2] : null;
+
+        let highT = null, lowT = null;
+        for (const item of list) {
+          if (highT === null || item.temp > highT) highT = item.temp;
+          if (lowT === null || item.temp < lowT) lowT = item.temp;
+        }
+
+        let trendSymbol = "→";
+        let trendClass = "flat";
+        let diffTitle = "Steady vs previous reading";
+        if (d && prev) {
+          const diff = d.temp - prev.temp;
+          if (diff > 0.05) {
+            trendSymbol = "↑";
+            trendClass = "up";
+            diffTitle = `+${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`;
+          } else if (diff < -0.05) {
+            trendSymbol = "↓";
+            trendClass = "down";
+            diffTitle = `${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`;
+          }
+        }
+
         const cold = d && d.temp < 18.0;
+        const lowBatt = d && !isNaN(d.batt) && d.batt <= 15;
+        const dp = d ? calcDewPoint(d.temp, d.hum).toFixed(1) : "--";
+
         const card = document.createElement("div");
         card.className = "card" + (cold ? " cold" : "");
         card.innerHTML = `
-          <div class="card-room">${r.label}</div>
-          <div class="card-temp">${d ? d.temp.toFixed(1) + "°C" : "--"}</div>
+          <div class="card-header">
+            <span class="card-room">${r.label}</span>
+            <span class="card-batt${lowBatt ? " low" : ""}">🔋 ${d && !isNaN(d.batt) ? d.batt + "%" : "--"}</span>
+          </div>
+          <div class="card-temp-row">
+            <span class="card-temp">${d ? d.temp.toFixed(1) + "°C" : "--"}</span>
+            ${d ? `<span class="trend ${trendClass}" title="${diffTitle}">${trendSymbol}</span>` : ""}
+          </div>
+          <div class="card-hl">H: ${highT !== null ? highT.toFixed(1) + "°" : "--"} &nbsp; L: ${lowT !== null ? lowT.toFixed(1) + "°" : "--"}</div>
           <div class="card-sub">
             <span>💧 ${d ? d.hum.toFixed(0) + "%" : "--"}</span>
-            <span>🔋 ${d && !isNaN(d.batt) ? d.batt + "%" : "--"}</span>
+            <span>DP: ${dp}°C</span>
           </div>
         `;
         container.appendChild(card);
@@ -176,7 +222,7 @@
         label: refLabel,
         data: labels.map(() => refValue),
         borderColor: "#8b949e",
-        borderDash:[5,5],
+        borderDash: [5, 5],
         borderWidth: 1.5,
         pointRadius: 0,
         fill: false
@@ -224,5 +270,3 @@
   </script>
 </body>
 </html>
-
-
