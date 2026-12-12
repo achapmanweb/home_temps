@@ -20,11 +20,11 @@
     .card-temp { font-size: 1.45rem; font-weight: 700; color: #58a6ff; margin-bottom: 6px; }
     .card.cold .card-temp { color: #f85149; }
     .card-sub { display: flex; justify-content: space-between; font-size: 0.76rem; color: #8b949e; }
-    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; }
+    .charts { .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
     .canvas-wrap { position: relative; height: 250px; }
-    @media (max-width: 520px) { .charts { grid-template-columns: 1fr; } }
+    @media (max-width: 5760px) { .charts { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
