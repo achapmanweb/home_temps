@@ -31,6 +31,9 @@
     .card-sub { display: flex; justify-content: space-between; font-size: 0.86rem; color: #e6edf3; border-top: 1px solid #21262d; padding-top: 6px; font-weight: 500; }
 .dp-warn { color: #d29922; font-weight: 700; }
 .dp-risk { color: #f85149; font-weight: 700; }
+.card.stale { border-top-color: #d29922; opacity: 0.88; }
+.stale-tag { color: #d29922; font-size: 0.74rem; font-weight: 700; margin-left: 5px; }
+
 
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
@@ -160,11 +163,13 @@
       document.getElementById("last-updated").textContent =
         latestTimestamp ? `Last logged: ${latestTimestamp} (24h rolling archive)` : "No readings found in last 24h";
 
-      renderCards(roomHistory);
+renderCards(roomHistory, latestTimestamp);
+
       renderAllCharts(slotMap);
     }
 
-    function renderCards(roomHistory) {
+   function renderCards(roomHistory, latestTimestamp) {
+
       const container = document.getElementById("room-cards");
       container.innerHTML = "";
       for (const r of ROOM_CONFIG) {
@@ -194,7 +199,12 @@
           }
         }
 
-        const cold = d && d.temp < 18.0;
+       const cold     = d && d.temp < 18.0;
+const latestMs = latestTimestamp ? new Date(latestTimestamp.replace(" ", "T")).getTime() : 0;
+const roomMs   = d ? new Date(d.ts.replace(" ", "T")).getTime() : 0;
+const isStale  = !d || (latestMs - roomMs > 10 * 60 * 1000);
+const staleTag = d && isStale ? `<span class="stale-tag">⚠ ${d.ts.slice(11, 16)}</span>` : (!d ? `<span class="stale-tag">⚠ No data</span>` : "");
+
         const lowBatt = d && !isNaN(d.batt) && d.batt <= 15;
         const dpNum = d ? calcDewPoint(d.temp, d.hum) : null;
 const dp    = dpNum !== null ? dpNum.toFixed(1) : "--";
@@ -203,10 +213,11 @@ const dpCls  = spread <= 4.5 ? "dp-risk" : (spread <= 6.5 ? "dp-warn" : "");
 
 
         const card = document.createElement("div");
-        card.className = "card" + (cold ? " cold" : "");
-        card.innerHTML = `
-          <div class="card-header">
-            <span class="card-room">${r.label}</span>
+       card.className = "card" + (cold ? " cold" : "") + (isStale ? " stale" : "");
+card.innerHTML = `
+  <div class="card-header">
+    <span class="card-room">${r.label}${staleTag}</span>
+
             <span class="card-batt${lowBatt ? " low" : ""}">🔋 ${d && !isNaN(d.batt) ? d.batt + "%" : "--"}</span>
           </div>
           <div class="card-temp-row">
