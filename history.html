@@ -166,12 +166,14 @@
       return (243.04 * alpha) / (17.625 - alpha);
     }
 
-    function snapHour(tsStr) {
-      const [datePart, timePart] = tsStr.split(" ");
-      if (!timePart) return tsStr;
-      const hh = timePart.split(":")[0];
-      return `${datePart.slice(5)} ${hh}:00`;
-    }
+    function snapSlot(tsStr, use15Min) {
+   const [datePart, timePart] = tsStr.split(" ");
+   if (!timePart) return tsStr;
+   const [hh, mm] = timePart.split(":");
+   const q = use15Min ? String(Math.floor(parseInt(mm, 10) / 15) * 15).padStart(2, "0") : "00";
+   return `${datePart.slice(5)} ${hh}:${q}`;
+ }
+
 
     async function fetchArchive(filename) {
       try {
@@ -250,7 +252,8 @@
           st.count++;
 
           const spread = temp - calcDewPoint(temp, hum);
-          const slot = snapHour(ts);
+                 const slot = snapSlot(ts, files.length <= 3);
+
           if (!slotMap.has(slot)) slotMap.set(slot, {});
           const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
           cell.sumT += temp;
