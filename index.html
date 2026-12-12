@@ -29,6 +29,8 @@
     .trend.flat { color: #8b949e; }
     .card-hl { font-size: 0.85rem; color: #c9d1d9; margin-bottom: 8px; }
     .card-sub { display: flex; justify-content: space-between; font-size: 0.86rem; color: #e6edf3; border-top: 1px solid #21262d; padding-top: 6px; font-weight: 500; }
+.dp-warn { color: #d29922; font-weight: 700; }
+.dp-risk { color: #f85149; font-weight: 700; }
 
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
@@ -194,7 +196,11 @@
 
         const cold = d && d.temp < 18.0;
         const lowBatt = d && !isNaN(d.batt) && d.batt <= 15;
-        const dp = d ? calcDewPoint(d.temp, d.hum).toFixed(1) : "--";
+        const dpNum = d ? calcDewPoint(d.temp, d.hum) : null;
+const dp    = dpNum !== null ? dpNum.toFixed(1) : "--";
+const spread = dpNum !== null ? (d.temp - dpNum) : 99;
+const dpCls  = spread <= 4.5 ? "dp-risk" : (spread <= 6.5 ? "dp-warn" : "");
+
 
         const card = document.createElement("div");
         card.className = "card" + (cold ? " cold" : "");
@@ -210,7 +216,7 @@
           <div class="card-hl">H: ${highT !== null ? highT.toFixed(1) + "°" : "--"} &nbsp; L: ${lowT !== null ? lowT.toFixed(1) + "°" : "--"}</div>
           <div class="card-sub">
             <span>💧 ${d ? d.hum.toFixed(0) + "%" : "--"}</span>
-            <span>DP: ${dp}°C</span>
+            <span class="${dpCls}">DP: ${dp}°C</span>
           </div>
         `;
         container.appendChild(card);
