@@ -1,1 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Historical Room Temperatures & Humidity</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0d1117; color: #e6edf3; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .title-group h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
+    .meta { font-size: 0.85rem; color: #8b949e; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; }
+    button, a.nav-btn, input[type="date"] { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    button:hover, a.nav-btn:hover { background: #30363d; }
+    button.active { background: #1f6feb; border-color: #388bfd; color: #ffffff; font-weight: 600; }
+    button.download-btn { background: #238636; border-color: #2ea043; color: #ffffff; font-weight: 600; margin-left: auto; }
+    button.download-btn:hover { background: #2ea043; }
+    .summary-wrap { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; margin-bottom: 18px; overflow-x: auto; }
+    .summary-wrap h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #21262d; }
+    th { color: #8b949e; font-weight: 600; }
+    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+    .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
+    .canvas-wrap { position: relative; height: 260px; }
+    @media (max-width: 760px) { .charts { grid-template-columns: 1fr; } button.download-btn { margin-left: 0; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Historical Room Temperatures &amp; Humidity</h1>
+      <div class="meta">
+        <span id="status-text">Select a date range to load archives...</span>
+      </div>
+    </div>
+    <a href="index.html" class="nav-btn">← Live 24h Dashboard</a>
+  </header>
 
+  <div class="controls">
+    <button id="btn-7d" class="active" onclick="loadPreset(7)">Last 7 Days</button>
+    <button id="btn-14d" onclick="loadPreset(14)">Last 14 Days</button>
+    <button id="btn-30d" onclick="loadPreset(30)">Last 30 Days</button>
+    <span style="color:#8b949e; font-size:0.82rem; margin-left:6px;">Custom:</span>
+    <input type="date" id="start-date" />
+    <span style="color:#8b949e;">to</span>
+    <input type="date" id="end-date" />
+    <button onclick="loadCustomRange()">Load</button>
+    <button class="download-btn" onclick="downloadFilteredCsv()">⬇ Download CSV</button>
+  </div>
+
+  <div class="summary-wrap">
+    <h2>Period Min / Average / Max Summary</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Room</th>
+          <th>Min Temp</th>
+          <th>Avg Temp</th>
+          <th>Max Temp</th>
+          <th>Min Humidity</th>
+          <th>Avg Humidity</th>
+          <th>Max Humidity</th>
+          <th>Readings</th>
+        </tr>
+      </thead>
+      <tbody id="summary-body"></tbody>
+    </table>
+  </div>
+
+  <div class="charts">
+    <div class="chart-box">
+      <h2>Bedrooms, Bathroom &amp; Toilet (°C)</h2>
+      <div class="canvas-wrap"><canvas id="tempChart1"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h2>Living Areas, Kitchen &amp; Hallways (°C)</h2>
+      <div class="canvas-wrap"><canvas id="tempChart2"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h2>Bedrooms, Bathroom &amp; Toilet Humidity (%)</h2>
+      <div class="canvas-wrap"><canvas id="humChart1"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h2>Living Areas, Kitchen &amp; Hallways Humidity (%)</h2>
+      <div class="canvas-wrap"><canvas id="humChart2"></canvas></div>
+    </div>
+  </div>
+
+  <script>
+    const ROOM_CONFIG = [
+      { key: "Bedroom",     label: "Bedroom",     color: "#58a6ff", group: 1 },
+      { key: "jess",        label: "Jess",        color: "#f778ba", group: 1 },
+      { key: "toilet",      label: "Toilet",      color: "#d2a8ff", group: 1 },
+      { key: "bathroom",    label: "Bathroom",    color: "#3fb950", group: 1 },
+      { key: "living_room", label: "Living Room", color: "#58a6ff", group: 2 },
+      { key: "kitchen",     label: "Kitchen",     color: "#ffa657", group: 2 },
+      { key: "dining_room", label: "Dining Room", color: "#3fb950", group: 2 },
+      { key: "landing",     label: "Landing",     color: "#d2a8ff", group: 2 },
+      { key: "stairs",      label: "Stairs",      color: "#f778ba", group: 2 },
+      { key: "testing",     label: "Testing",     color: "#8b949e", group: 2 }
+    ];
+
+    let charts = {};
+    let loadedRows = [];
+
+    function toIsoDate(d) {
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function formatArchiveFile(d) {
+      return "Archive_" + d.getFullYear() + "_" + String(d.getMonth() + 1).padStart(2, "0") + "_" + String(d.getDate()).padStart(2, "0") + ".csv";
+    }
+
+    function snapHour(tsStr) {
+      const [datePart, timePart] = tsStr.split(" ");
+      if (!timePart) return tsStr;
+      const hh = timePart.split(":")[0];
+      return `${datePart.slice(5)} ${hh}:00`;
+    }
+
+    async function fetchArchive(filename) {
+      try {
+        const res = await fetch(`${filename}?t=${Date.now()}`);
+        return res.ok ? await res.text() : "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function setActiveButton(days) {
+      ["btn-7d", "btn-14d", "btn-30d"].forEach(id => document.getElementById(id).classList.remove("active"));
+      if (days === 7) document.getElementById("btn-7d").classList.add("active");
+      if (days === 14) document.getElementById("btn-14d").classList.add("active");
+      if (days === 30) document.getElementById("btn-30d").classList.add("active");
+    }
+
+    function loadPreset(days) {
+      setActiveButton(days);
+      const end = new Date();
+      const start = new Date(end.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
+      document.getElementById("start-date").value = toIsoDate(start);
+      document.getElementById("end-date").value = toIsoDate(end);
+      loadDateRange(start, end);
+    }
+
+    function loadCustomRange() {
+      setActiveButton(0);
+      const sVal = document.getElementById("start-date").value;
+      const eVal = document.getElementById("end-date").value;
+      if (!sVal || !eVal) return;
+      loadDateRange(new Date(sVal + "T00:00:00"), new Date(eVal + "T23:59:59"));
+    }
+
+    async function loadDateRange(startDate, endDate) {
+      const statusEl = document.getElementById("status-text");
+      statusEl.textContent = "Loading archive files...";
+
+      const files = [];
+      const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+      const last = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+      while (cursor <= last) {
+        files.push(formatArchiveFile(cursor));
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      const texts = await Promise.all(files.map(fetchArchive));
+      loadedRows = [];
+      const stats = {};
+      const slotMap = new Map();
+
+      for (const text of texts) {
+        for (const line of text.split(/\r?\n/)) {
+          if (!line || line.startsWith("Room")) continue;
+          const parts = line.split(",");
+          if (parts.length < 5) continue;
+          const room = parts[0].trim();
+          const ts = parts[1].trim();
+          const temp = parseFloat(parts[2]);
+          const hum = parseFloat(parts[3]);
+          const batt = parseInt(parts[4], 10);
+          if (isNaN(temp) || isNaN(hum)) continue;
+
+          loadedRows.push([room, ts, temp.toFixed(1), hum.toFixed(1), isNaN(batt) ? "" : batt]);
+
+          if (!stats[room]) stats[room] = { minT: temp, maxT: temp, sumT: 0, minH: hum, maxH: hum, sumH: 0, count: 0 };
+          const st = stats[room];
+          st.minT = Math.min(st.minT, temp);
+          st.maxT = Math.max(st.maxT, temp);
+          st.sumT += temp;
+          st.minH = Math.min(st.minH, hum);
+          st.maxH = Math.max(st.maxH, hum);
+          st.sumH += hum;
+          st.count++;
+
+          const slot = snapHour(ts);
+          if (!slotMap.has(slot)) slotMap.set(slot, {});
+          const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, n: 0 };
+          cell.sumT += temp;
+          cell.sumH += hum;
+          cell.n++;
+          slotMap.get(slot)[room] = cell;
+        }
+      }
+
+      statusEl.textContent = `Loaded ${loadedRows.length.toLocaleString()} readings across ${files.length} day(s).`;
+      renderSummaryTable(stats);
+      renderCharts(slotMap);
+    }
+
+        function renderSummaryTable(stats) {
+      const tbody = document.getElementById("summary-body");
+      tbody.innerHTML = "";
+      for (const r of ROOM_CONFIG) {
+        const st = stats[r.key];
+        const tr = document.createElement("tr");
+        if (!st) {
+          tr.innerHTML = `<td>${r.label}</td><td colspan="7" style="color:#8b949e;">No data in selected range</td>`;
+        } else {
+          const avgT = (st.sumT / st.count).toFixed(1);
+          const avgH = (st.sumH / st.count).toFixed(0);
+          tr.innerHTML =
+            `<td style="font-weight:600; color:${r.color};">${r.label}</td>` +
+            `<td>${st.minT.toFixed(1)}°C</td>` +
+            `<td><strong>${avgT}°C</strong></td>` +
+            `<td>${st.maxT.toFixed(1)}°C</td>` +
+            `<td>${st.minH.toFixed(0)}%</td>` +
+            `<td><strong>${avgH}%</strong></td>` +
+            `<td>${st.maxH.toFixed(0)}%</td>` +
+            `<td>${st.count}</td>`;
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    function buildChart(canvasId, labels, datasets, refValue, refLabel, yMin, yMax) {
+      if (charts[canvasId]) charts[canvasId].destroy();
+      datasets.push({
+        label: refLabel,
+        data: labels.map(() => refValue),
+        borderColor: "#8b949e",
+        borderDash:[5,5],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false
+      });
+
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      charts[canvasId] = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: "#8b949e", maxTicksLimit: 12 }, grid: { color: "#21262d" } },
+            y: { suggestedMin: yMin, suggestedMax: yMax, ticks: { color: "#8b949e" }, grid: { color: "#21262d" } }
+          }
+        }
+      });
+    }
+
+    function renderCharts(slotMap) {
+      const sortedSlots = Array.from(slotMap.keys()).sort();
+      const makeSets = (groupNum, field) =>
+        ROOM_CONFIG.filter(r => r.group === groupNum).map(r => ({
+          label: r.label,
+          data: sortedSlots.map(s => {
+            const c = slotMap.get(s)[r.key];
+            return c ? +(c[field] / c.n).toFixed(1) : null;
+          }),
+          borderColor: r.color,
+          backgroundColor: r.color,
+          borderWidth: 2,
+          pointRadius: 1,
+          spanGaps: true,
+          tension: 0.25
+        }));
+
+      buildChart("tempChart1", sortedSlots, makeSets(1, "sumT"), 18, "18°C Min", 14, 24);
+      buildChart("tempChart2", sortedSlots, makeSets(2, "sumT"), 18, "18°C Min", 14, 26);
+      buildChart("humChart1",  sortedSlots, makeSets(1, "sumH"), 65, "65% Damp Watch", 45, 75);
+      buildChart("humChart2",  sortedSlots, makeSets(2, "sumH"), 65, "65% Damp Watch", 45, 75);
+    }
+
+    function downloadFilteredCsv() {
+      if (!loadedRows.length) return;
+      const lines = ["Room,Date Time,Temperature_Celsius,Relative_Humidity,Battery_Pct"];
+      for (const r of loadedRows) lines.push(r.join(","));
+      const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      const sVal = document.getElementById("start-date").value || "export";
+      const eVal = document.getElementById("end-date").value || "data";
+      link.download = `Home_Temps_${sVal}_to_${eVal}.csv`;
+      link.click();
+    }
+
+    loadPreset(7);
+  </script>
+</body>
+</html>
