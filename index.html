@@ -13,22 +13,23 @@
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; align-items: center; gap: 10px; }
     button, a.nav-btn { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; }
     button:hover, a.nav-btn:hover { background: #30363d; }
-     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 20px; }
-    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; border-top: 3px solid #58a6ff; }
+         .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; border-top: 3px solid #58a6ff; }
     .card.cold { border-top-color: #f85149; background: #1c1418; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .card-room { font-size: 0.8rem; color: #8b949e; text-transform: capitalize; font-weight: 600; }
-    .card-batt { font-size: 0.72rem; color: #8b949e; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .card-room { font-size: 0.95rem; color: #c9d1d9; text-transform: capitalize; font-weight: 700; }
+    .card-batt { font-size: 0.82rem; color: #8b949e; }
     .card-batt.low { color: #d29922; font-weight: 700; }
-    .card-temp-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
-    .card-temp { font-size: 1.45rem; font-weight: 700; color: #58a6ff; }
+    .card-temp-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .card-temp { font-size: 1.85rem; font-weight: 700; color: #58a6ff; }
     .card.cold .card-temp { color: #f85149; }
-    .trend { font-size: 0.95rem; font-weight: 700; }
+    .trend { font-size: 1.15rem; font-weight: 700; }
     .trend.up { color: #ffa657; }
     .trend.down { color: #58a6ff; }
     .trend.flat { color: #8b949e; }
-    .card-hl { font-size: 0.73rem; color: #8b949e; margin-bottom: 6px; }
-    .card-sub { display: flex; justify-content: space-between; font-size: 0.74rem; color: #c9d1d9; border-top: 1px solid #21262d; padding-top: 5px; }
+    .card-hl { font-size: 0.85rem; color: #c9d1d9; margin-bottom: 8px; }
+    .card-sub { display: flex; justify-content: space-between; font-size: 0.86rem; color: #e6edf3; border-top: 1px solid #21262d; padding-top: 6px; font-weight: 500; }
+
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
