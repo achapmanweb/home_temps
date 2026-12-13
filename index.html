@@ -51,6 +51,10 @@
     .trend.up { color: #ffa657; }
     .trend.down { color: #58a6ff; }
     .trend.flat { color: #8b949e; }
+.yest-higher { color: #f85149; font-weight: 600; font-size: 0.95rem; }
+.yest-lower  { color: #58a6ff; font-weight: 600; font-size: 0.95rem; }
+.yest-same   { color: #ffa657; font-weight: 600; font-size: 0.95rem; }
+
     .card-hl { font-size: 0.96rem; font-weight: 600; margin-bottom: 8px; display: flex; gap: 12px; }
     .hl-high { color: #f85149; }
     .hl-low { color: #58a6ff; }
@@ -399,7 +403,12 @@
               best = item;
             }
           }
-          if (best) yestStr = '<span class="yest-temp">(' + best.temp.toFixed(1) + '\u00B0)</span>';
+          if (best) {
+  const yestDiff = best.temp - d.temp;
+  const yestCls = yestDiff > 0.2 ? "yest-higher" : (yestDiff < -0.2 ? "yest-lower" : "yest-same");
+  yestStr = '<span class="' + yestCls + '">(' + best.temp.toFixed(1) + '\u00B0)</span>';
+}
+
         }
 
         let trendSymbol = "\u2192", trendClass = "flat";
