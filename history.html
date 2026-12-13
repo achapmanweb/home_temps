@@ -3,59 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Home Climate History &amp; Export</title>
+  <title>Home Climate History & Export</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0d1117; color: #e6edf3; padding: 16px; }
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     h1 { font-size: 1.35rem; font-weight: 700; }
-    .nav-group { display: flex; gap: 8px; align-items: center; }
-    a.nav-btn, button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    a.nav-btn, button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; text-decoration: none; }
     a.nav-btn:hover, button:hover { background: #30363d; }
     button.active { background: #1f6feb; border-color: #388bfd; color: #fff; font-weight: 600; }
     button.download-btn { background: #238636; border-color: #2ea043; color: #fff; font-weight: 600; }
     button.download-btn:hover { background: #2ea043; }
+    .settings-panel { display: none; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+    .settings-panel.open { display: block; }
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+    .setting-item label { display: block; font-size: 0.74rem; color: #8b949e; margin-bottom: 4px; }
+    .setting-item input { width: 100%; background: #0d1117; color: #e6edf3; border: 1px solid #30363d; padding: 5px 8px; border-radius: 5px; font-size: 0.84rem; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; background: #161b22; border: 1px solid #30363d; padding: 10px 12px; border-radius: 8px; }
-    .controls label { font-size: 0.82rem; color: #8b949e; }
-    input[type="date"], input[type="number"] { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; padding: 5px 8px; border-radius: 6px; font-size: 0.82rem; }
-    input[type="number"] { width: 64px; }
-    .settings-panel { display: none; flex-wrap: wrap; gap: 14px; align-items: center; background: #161b22; border: 1px solid #30363d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.82rem; }
-    .settings-panel.open { display: flex; }
-    .setting-item { display: flex; align-items: center; gap: 6px; color: #c9d1d9; }
-    .status { font-size: 0.84rem; color: #8b949e; margin-bottom: 12px; }
+    .controls label { font-size: 0.82rem; color: #8b949e; margin-left: 6px; }
+    input[type="date"] { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; padding: 5px 8px; border-radius: 6px; font-size: 0.84rem; }
+    .status { font-size: 0.85rem; color: #8b949e; margin-bottom: 14px; }
     .summary-wrap { overflow-x: auto; margin-bottom: 16px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #21262d; vertical-align: top; }
-    th { color: #8b949e; font-weight: 600; background: #161b22; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #21262d; }
+    th { color: #8b949e; font-weight: 600; background: #1c2128; }
     tr:last-child td { border-bottom: none; }
+    .room-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
     .ts-sub { display: block; font-size: 0.72rem; color: #8b949e; margin-top: 2px; }
-    .log-good { color: #3fb950; font-weight: 600; }
-    .log-warn { color: #d29922; font-weight: 600; }
-    .log-bad { color: #f85149; font-weight: 600; }
-    .col-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .sel-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; }
-    .sel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.82rem; color: #c9d1d9; font-weight: 600; }
-    .sel-actions { display: flex; gap: 6px; }
-    .sel-actions button { padding: 2px 8px; font-size: 0.75rem; }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill { border-radius: 999px; padding: 3px 10px; font-size: 0.78rem; font-weight: 600; opacity: 0.45; }
-    .pill.on { opacity: 1; background: #1c2128; }
+    .pct-good { color: #3fb950; font-weight: 600; }
+    .pct-warn { color: #d29922; font-weight: 600; }
+    .pct-low { color: #f85149; font-weight: 600; }
+    .dual-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .col-selector { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; }
+    .col-selector-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .col-selector-title { font-size: 0.85rem; font-weight: 700; color: #c9d1d9; }
+    .col-selector-btns { display: flex; gap: 5px; }
+    .col-selector-btns button { padding: 3px 8px; font-size: 0.74rem; }
+    .pill-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .room-pill { border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 600; opacity: 0.42; transition: 0.15s; }
+    .room-pill.on { opacity: 1; background: #1c2128; }
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
-    .canvas-wrap { position: relative; height: 245px; }
-    @media (max-width: 820px) { .charts, .col-selectors { grid-template-columns: 1fr; } }
+    .canvas-wrap { position: relative; height: 260px; }
+    @media (max-width: 820px) { .charts, .dual-selectors { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <header>
     <h1>Home Climate History &amp; Export</h1>
-    <div class="nav-group">
-      <button onclick="toggleSettings()">⚙ Chart &amp; Axis Settings</button>
-      <a href="index.html" class="nav-btn">← Live 24h Dashboard</a>
+    <div class="header-actions">
+      <button onclick="toggleSettings()">&#9881; Chart &amp; Axis Settings</button>
+      <a href="index.html" class="nav-btn">&larr; Live 24h Dashboard</a>
     </div>
   </header>
+
+  <div class="settings-panel" id="settings-panel">
+    <div class="settings-grid">
+      <div class="setting-item"><label>Temp Ref Line (&deg;C)</label><input type="number" step="0.5" id="set-tref" /></div>
+      <div class="setting-item"><label>Temp Chart Min (&deg;C)</label><input type="number" step="1" id="set-tmin" /></div>
+      <div class="setting-item"><label>Temp Chart Max (&deg;C)</label><input type="number" step="1" id="set-tmax" /></div>
+      <div class="setting-item"><label>Humidity Ref (%)</label><input type="number" step="1" id="set-href" /></div>
+      <div class="setting-item"><label>Humidity Min (%)</label><input type="number" step="5" id="set-hmin" /></div>
+      <div class="setting-item"><label>Humidity Max (%)</label><input type="number" step="5" id="set-hmax" /></div>
+      <div class="setting-item"><label>Condensation Ref (&deg;C)</label><input type="number" step="0.5" id="set-sref" /></div>
+      <div class="setting-item"><label>Buffer Min (&deg;C)</label><input type="number" step="1" id="set-smin" /></div>
+      <div class="setting-item"><label>Buffer Max (&deg;C)</label><input type="number" step="1" id="set-smax" /></div>
+      <div class="setting-item" style="display:flex; gap:6px;">
+        <button class="active" onclick="saveSettings()">Apply</button>
+        <button onclick="resetSettings()">Reset</button>
+      </div>
+    </div>
+  </div>
 
   <div class="controls">
     <button id="btn-1d" onclick="loadPreset(1)">24 Hours</button>
@@ -67,18 +88,7 @@
     <label for="end-date">To:</label>
     <input type="date" id="end-date" />
     <button onclick="loadCustomRange()">Load Range</button>
-    <button class="download-btn" onclick="downloadCsv()" style="margin-left:auto;">⬇ Download CSV</button>
-  </div>
-
-  <div class="settings-panel" id="settings-panel">
-    <div class="setting-item">Temp Y-Axis: <input type="number" id="tMin" value="14"> to <input type="number" id="tMax" value="26"> °C</div>
-    <div class="setting-item">Hum Y-Axis: <input type="number" id="hMin" value="40"> to <input type="number" id="hMax" value="95"> %</div>
-    <div class="setting-item">Buffer Y-Axis: <input type="number" id="sMin" value="2"> to <input type="number" id="sMax" value="16"> °C</div>
-    <div class="setting-item">Temp Ref: <input type="number" id="tRef" value="18" step="0.5"> °C</div>
-    <div class="setting-item">Damp Ref: <input type="number" id="hRef" value="65"> %</div>
-    <div class="setting-item">Cond. Watch: <input type="number" id="sRef" value="6.5" step="0.5"> °C</div>
-    <button onclick="applySettings()">Apply</button>
-    <button onclick="resetSettings()">Reset</button>
+    <button class="download-btn" style="margin-left:auto;" onclick="downloadCsv()">&#11015; Download CSV</button>
   </div>
 
   <div class="status" id="status-text">Loading historical archives...</div>
@@ -101,145 +111,160 @@
     </table>
   </div>
 
-  <div class="col-selectors">
-    <div class="sel-box">
-      <div class="sel-header">
-        <span>Left Charts Rooms</span>
-        <div class="sel-actions">
-          <button onclick="resetCol(1)">Default</button>
-          <button onclick="setAllCol(1, true)">All</button>
-          <button onclick="setAllCol(1, false)">Clear</button>
+  <div class="dual-selectors">
+    <div class="col-selector">
+      <div class="col-selector-head">
+        <span class="col-selector-title">Left Charts Rooms</span>
+        <div class="col-selector-btns">
+          <button onclick="setSideRooms('left', 'default')">Default</button>
+          <button onclick="setSideRooms('left', 'all')">All</button>
+          <button onclick="setSideRooms('left', 'none')">Clear</button>
         </div>
       </div>
-      <div class="pills" id="pills-left"></div>
+      <div class="pill-wrap" id="left-pills"></div>
     </div>
-    <div class="sel-box">
-      <div class="sel-header">
-        <span>Right Charts Rooms</span>
-        <div class="sel-actions">
-          <button onclick="resetCol(2)">Default</button>
-          <button onclick="setAllCol(2, true)">All</button>
-          <button onclick="setAllCol(2, false)">Clear</button>
+
+    <div class="col-selector">
+      <div class="col-selector-head">
+        <span class="col-selector-title">Right Charts Rooms</span>
+        <div class="col-selector-btns">
+          <button onclick="setSideRooms('right', 'default')">Default</button>
+          <button onclick="setSideRooms('right', 'all')">All</button>
+          <button onclick="setSideRooms('right', 'none')">Clear</button>
         </div>
       </div>
-      <div class="pills" id="pills-right"></div>
+      <div class="pill-wrap" id="right-pills"></div>
     </div>
   </div>
 
   <div class="charts">
     <div class="chart-box">
-      <h2>Left Selection — Temperature (°C)</h2>
+      <h2>Left Selection &mdash; Temperature (&deg;C)</h2>
       <div class="canvas-wrap"><canvas id="tempChart1"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Right Selection — Temperature (°C)</h2>
+      <h2>Right Selection &mdash; Temperature (&deg;C)</h2>
       <div class="canvas-wrap"><canvas id="tempChart2"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Left Selection — Humidity (%)</h2>
+      <h2>Left Selection &mdash; Humidity (%)</h2>
       <div class="canvas-wrap"><canvas id="humChart1"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Right Selection — Humidity (%)</h2>
+      <h2>Right Selection &mdash; Humidity (%)</h2>
       <div class="canvas-wrap"><canvas id="humChart2"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Left Selection — Condensation Buffer (°C)</h2>
+      <h2>Left Selection &mdash; Condensation Buffer (&deg;C)</h2>
       <div class="canvas-wrap"><canvas id="spreadChart1"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Right Selection — Condensation Buffer (°C)</h2>
+      <h2>Right Selection &mdash; Condensation Buffer (&deg;C)</h2>
       <div class="canvas-wrap"><canvas id="spreadChart2"></canvas></div>
     </div>
   </div>
 
   <script>
     const ROOM_CONFIG = [
-      { key: "Bedroom",     label: "Bedroom",     color: "#58a6ff", defaultCol: 1 },
-      { key: "jess",        label: "Jess",        color: "#f778ba", defaultCol: 1 },
-      { key: "toilet",      label: "Toilet",      color: "#d2a8ff", defaultCol: 1 },
-      { key: "bathroom",    label: "Bathroom",    color: "#3fb950", defaultCol: 1 },
-      { key: "living_room", label: "Living Room", color: "#58a6ff", defaultCol: 2 },
-      { key: "kitchen",     label: "Kitchen",     color: "#ffa657", defaultCol: 2 },
-      { key: "dining_room", label: "Dining Room", color: "#3fb950", defaultCol: 2 },
-      { key: "landing",     label: "Landing",     color: "#d2a8ff", defaultCol: 2 },
-      { key: "stairs",      label: "Stairs",      color: "#f778ba", defaultCol: 2 },
-      { key: "testing",     label: "Testing",     color: "#8b949e", defaultCol: 2 }
+      { key: "Bedroom",     label: "Bedroom",     color: "#58a6ff", group: 1 },
+      { key: "jess",        label: "Jess",        color: "#f778ba", group: 1 },
+      { key: "toilet",      label: "Toilet",      color: "#d2a8ff", group: 1 },
+      { key: "bathroom",    label: "Bathroom",    color: "#3fb950", group: 1 },
+      { key: "living_room", label: "Living Room", color: "#58a6ff", group: 2 },
+      { key: "kitchen",     label: "Kitchen",     color: "#ffa657", group: 2 },
+      { key: "dining_room", label: "Dining Room", color: "#3fb950", group: 2 },
+      { key: "landing",     label: "Landing",     color: "#d2a8ff", group: 2 },
+      { key: "stairs",      label: "Stairs",      color: "#f778ba", group: 2 },
+      { key: "testing",     label: "Testing",     color: "#8b949e", group: 2 }
     ];
+
+    const DEFAULT_CFG = {
+      tRef: 18, tMin: 14, tMax: 26,
+      hRef: 65, hMin: 40, hMax: 85,
+      sRef: 6.5, sMin: 2, sMax: 16
+    };
+
+    let cfg = Object.assign({}, DEFAULT_CFG);
+    try {
+      const saved = JSON.parse(localStorage.getItem("home_hist_cfg") || "null");
+      if (saved) cfg = Object.assign(cfg, saved);
+    } catch (e) {}
 
     let charts = {};
     let loadedRows = [];
     let lastSlotMap = new Map();
-    let leftRooms = new Set(ROOM_CONFIG.filter(r => r.defaultCol === 1).map(r => r.key));
-    let rightRooms = new Set(ROOM_CONFIG.filter(r => r.defaultCol === 2).map(r => r.key));
+    let leftRooms = new Set(ROOM_CONFIG.filter(r => r.group === 1).map(r => r.key));
+    let rightRooms = new Set(ROOM_CONFIG.filter(r => r.group === 2).map(r => r.key));
 
-    const DEFAULT_CFG = { tMin: 14, tMax: 26, hMin: 40, hMax: 95, sMin: 2, sMax: 16, tRef: 18, hRef: 65, sRef: 6.5 };
-    let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem("histChartCfg") || "{}"));
-
-    function syncSettingsUI() {
-      for (const k of Object.keys(DEFAULT_CFG)) {
-        const el = document.getElementById(k);
-        if (el) el.value = cfg[k];
-      }
+    function populateSettingsInputs() {
+      document.getElementById("set-tref").value = cfg.tRef;
+      document.getElementById("set-tmin").value = cfg.tMin;
+      document.getElementById("set-tmax").value = cfg.tMax;
+      document.getElementById("set-href").value = cfg.hRef;
+      document.getElementById("set-hmin").value = cfg.hMin;
+      document.getElementById("set-hmax").value = cfg.hMax;
+      document.getElementById("set-sref").value = cfg.sRef;
+      document.getElementById("set-smin").value = cfg.sMin;
+      document.getElementById("set-smax").value = cfg.sMax;
     }
 
     function toggleSettings() {
       document.getElementById("settings-panel").classList.toggle("open");
     }
 
-    function applySettings() {
-      for (const k of Object.keys(DEFAULT_CFG)) {
-        const val = parseFloat(document.getElementById(k).value);
-        if (!isNaN(val)) cfg[k] = val;
-      }
-      localStorage.setItem("histChartCfg", JSON.stringify(cfg));
+    function saveSettings() {
+      cfg.tRef = parseFloat(document.getElementById("set-tref").value) || 18;
+      cfg.tMin = parseFloat(document.getElementById("set-tmin").value) || 14;
+      cfg.tMax = parseFloat(document.getElementById("set-tmax").value) || 26;
+      cfg.hRef = parseFloat(document.getElementById("set-href").value) || 65;
+      cfg.hMin = parseFloat(document.getElementById("set-hmin").value) || 40;
+      cfg.hMax = parseFloat(document.getElementById("set-hmax").value) || 85;
+      cfg.sRef = parseFloat(document.getElementById("set-sref").value) || 6.5;
+      cfg.sMin = parseFloat(document.getElementById("set-smin").value) || 2;
+      cfg.sMax = parseFloat(document.getElementById("set-smax").value) || 16;
+      localStorage.setItem("home_hist_cfg", JSON.stringify(cfg));
       renderCharts(lastSlotMap);
     }
 
     function resetSettings() {
       cfg = Object.assign({}, DEFAULT_CFG);
-      localStorage.removeItem("histChartCfg");
-      syncSettingsUI();
+      localStorage.removeItem("home_hist_cfg");
+      populateSettingsInputs();
       renderCharts(lastSlotMap);
     }
 
-    function renderPills() {
-      const renderSide = (elId, activeSet) => {
-        const box = document.getElementById(elId);
-        box.innerHTML = "";
-        for (const r of ROOM_CONFIG) {
-          const isOn = activeSet.has(r.key);
-          const btn = document.createElement("button");
-          btn.className = "pill" + (isOn ? " on" : "");
-          btn.style.borderColor = isOn ? r.color : "#30363d";
-          btn.style.color = isOn ? r.color : "#8b949e";
-          btn.textContent = (isOn ? "✓ " : "") + r.label;
-          btn.onclick = () => {
-            if (activeSet.has(r.key)) activeSet.delete(r.key);
-            else activeSet.add(r.key);
-            renderPills();
-            renderCharts(lastSlotMap);
-          };
-          box.appendChild(btn);
-        }
-      };
-      renderSide("pills-left", leftRooms);
-      renderSide("pills-right", rightRooms);
+    function renderSidePills(side) {
+      const container = document.getElementById(side === "left" ? "left-pills" : "right-pills");
+      const activeSet = side === "left" ? leftRooms : rightRooms;
+      container.innerHTML = "";
+      for (const r of ROOM_CONFIG) {
+        const isOn = activeSet.has(r.key);
+        const btn = document.createElement("button");
+        btn.className = "room-pill" + (isOn ? " on" : "");
+        btn.style.borderColor = isOn ? r.color : "#30363d";
+        btn.style.color = isOn ? r.color : "#8b949e";
+        btn.textContent = (isOn ? "\u2713 " : "") + r.label;
+        btn.onclick = function () {
+          if (activeSet.has(r.key)) activeSet.delete(r.key);
+          else activeSet.add(r.key);
+          renderSidePills(side);
+          renderCharts(lastSlotMap);
+        };
+        container.appendChild(btn);
+      }
     }
 
-    function resetCol(col) {
-      const target = col === 1 ? leftRooms : rightRooms;
-      target.clear();
-      ROOM_CONFIG.filter(r => r.defaultCol === col).forEach(r => target.add(r.key));
-      renderPills();
-      renderCharts(lastSlotMap);
-    }
-
-    function setAllCol(col, state) {
-      const target = col === 1 ? leftRooms : rightRooms;
-      target.clear();
-      if (state) ROOM_CONFIG.forEach(r => target.add(r.key));
-      renderPills();
+    function setSideRooms(side, mode) {
+      let nextSet = new Set();
+      if (mode === "default") {
+        const g = side === "left" ? 1 : 2;
+        nextSet = new Set(ROOM_CONFIG.filter(r => r.group === g).map(r => r.key));
+      } else if (mode === "all") {
+        nextSet = new Set(ROOM_CONFIG.map(r => r.key));
+      }
+      if (side === "left") leftRooms = nextSet;
+      else rightRooms = nextSet;
+      renderSidePills(side);
       renderCharts(lastSlotMap);
     }
 
@@ -247,15 +272,21 @@
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+      return y + "-" + m + "-" + day;
     }
 
-    function filesForDate(d) {
+    function archiveFilesForDate(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
-      const base = `Archive_${y}_${m}_${day}`;
-      return [`${base}.csv`, `${base}_00.csv`, `${base}_06.csv`, `${base}_12.csv`, `${base}_18.csv`];
+      const base = "Archive_" + y + "_" + m + "_" + day;
+      return [
+        base + ".csv",
+        base + "_00.csv",
+        base + "_06.csv",
+        base + "_12.csv",
+        base + "_18.csv"
+      ];
     }
 
     function calcDewPoint(tempC, rh) {
@@ -265,15 +296,30 @@
 
     function snapSlot(tsStr, use15Min) {
       const parts = tsStr.split(" ");
-      if (!parts[1]) return tsStr;
+      if (parts.length < 2) return tsStr;
       const hm = parts[1].split(":");
       const q = use15Min ? String(Math.floor(parseInt(hm[1], 10) / 15) * 15).padStart(2, "0") : "00";
-      return `${parts[0].slice(5)} ${hm[0]}:${q}`;
+      return parts[0].slice(5) + " " + hm[0] + ":" + q;
+    }
+
+    function snapScanCycle(tsStr) {
+      const parts = tsStr.split(" ");
+      if (parts.length < 2) return tsStr;
+      const hm = parts[1].split(":");
+      const q = String(Math.floor(parseInt(hm[1], 10) / 15) * 15).padStart(2, "0");
+      return parts[0] + " " + hm[0] + ":" + q;
+    }
+
+    function fmtShortTs(tsStr) {
+      if (!tsStr) return "";
+      const parts = tsStr.split(" ");
+      if (parts.length < 2) return tsStr;
+      return parts[0].slice(5) + " " + parts[1].slice(0, 5);
     }
 
     async function fetchText(filename) {
       try {
-        const res = await fetch(`${filename}?t=${Date.now()}`);
+        const res = await fetch(filename + "?t=" + Date.now());
         return res.ok ? await res.text() : "";
       } catch (e) {
         return "";
@@ -281,7 +327,9 @@
     }
 
     function setActiveButton(days) {
-      ["btn-1d", "btn-7d", "btn-14d", "btn-30d"].forEach(id => document.getElementById(id).classList.remove("active"));
+      ["btn-1d", "btn-7d", "btn-14d", "btn-30d"].forEach(function (id) {
+        document.getElementById(id).classList.remove("active");
+      });
       if (days === 1) document.getElementById("btn-1d").classList.add("active");
       if (days === 7) document.getElementById("btn-7d").classList.add("active");
       if (days === 14) document.getElementById("btn-14d").classList.add("active");
@@ -305,7 +353,7 @@
       loadDateRange(new Date(sVal + "T00:00:00"), new Date(eVal + "T23:59:59"), false);
     }
 
-    async function loadDateRange(startDate, endDate, rolling24h = false) {
+    async function loadDateRange(startDate, endDate, rolling24h) {
       const statusEl = document.getElementById("status-text");
       statusEl.textContent = "Fetching archive files...";
 
@@ -317,54 +365,66 @@
         cur.setDate(cur.getDate() + 1);
       }
 
-      const allFiles = dayList.flatMap(filesForDate);
-      const texts = await Promise.all(allFiles.map(fetchText));
       const use15Min = dayList.length <= 3;
+      const allFiles = [];
+      for (const d of dayList) {
+        archiveFilesForDate(d).forEach(function (f) { allFiles.push(f); });
+      }
+
+      const texts = await Promise.all(allFiles.map(fetchText));
 
       loadedRows = [];
       const stats = {};
       const slotMap = new Map();
-      const cycleSet = new Set();
-
-      for (const r of ROOM_CONFIG) {
-        stats[r.key] = {
-          count: 0,
-          minT: Infinity, minTTs: "", maxT: -Infinity, maxTTs: "", sumT: 0,
-          minH: Infinity, minHTs: "", maxH: -Infinity, maxHTs: "", sumH: 0
-        };
-      }
+      const scanCycles = new Set();
+      const seenKeys = new Set();
 
       for (const text of texts) {
         if (!text) continue;
-        const lines = text.split(/?
-/);
+        const lines = text.split(/\r?\n/);
         for (const line of lines) {
           if (!line || line.startsWith("Room")) continue;
-          const p = line.split(",");
-          if (p.length < 5) continue;
+          const parts = line.split(",");
+          if (parts.length < 5) continue;
 
-          const room = p[0].trim();
-          const ts = p[1].trim();
-          const temp = parseFloat(p[2]);
-          const hum = parseFloat(p[3]);
-          const batt = parseInt(p[4], 10);
+          const room = parts[0].trim();
+          const ts = parts[1].trim();
+          const temp = parseFloat(parts[2]);
+          const hum = parseFloat(parts[3]);
+          const batt = parseInt(parts[4], 10);
           if (isNaN(temp) || isNaN(hum)) continue;
 
-          if (rolling24h && new Date(ts.replace(" ", "T")).getTime() < startDate.getTime()) continue;
-
-          loadedRows.push([room, ts, temp.toFixed(2), hum.toFixed(1), isNaN(batt) ? "" : batt]);
-          cycleSet.add(ts.slice(0, 15));
-
-          if (stats[room]) {
-            const s = stats[room];
-            s.count++;
-            if (temp < s.minT) { s.minT = temp; s.minTTs = ts.slice(5, 16); }
-            if (temp > s.maxT) { s.maxT = temp; s.maxTTs = ts.slice(5, 16); }
-            s.sumT += temp;
-            if (hum < s.minH) { s.minH = hum; s.minHTs = ts.slice(5, 16); }
-            if (hum > s.maxH) { s.maxH = hum; s.maxHTs = ts.slice(5, 16); }
-            s.sumH += hum;
+          if (rolling24h) {
+            const ms = new Date(ts.replace(" ", "T")).getTime();
+            if (!isNaN(ms) && ms < startDate.getTime()) continue;
           }
+
+          const dedupKey = room + "|" + ts;
+          if (seenKeys.has(dedupKey)) continue;
+          seenKeys.add(dedupKey);
+
+          loadedRows.push([room, ts, temp.toFixed(1), hum.toFixed(1), isNaN(batt) ? "" : batt]);
+          scanCycles.add(snapScanCycle(ts));
+
+          if (!stats[room]) {
+            stats[room] = {
+              minT: temp, minTTs: ts,
+              maxT: temp, maxTTs: ts,
+              sumT: 0,
+              minH: hum, minHTs: ts,
+              maxH: hum, maxHTs: ts,
+              sumH: 0,
+              count: 0
+            };
+          }
+          const st = stats[room];
+          if (temp < st.minT) { st.minT = temp; st.minTTs = ts; }
+          if (temp > st.maxT) { st.maxT = temp; st.maxTTs = ts; }
+          st.sumT += temp;
+          if (hum < st.minH) { st.minH = hum; st.minHTs = ts; }
+          if (hum > st.maxH) { st.maxH = hum; st.maxHTs = ts; }
+          st.sumH += hum;
+          st.count++;
 
           const slot = snapSlot(ts, use15Min);
           if (!slotMap.has(slot)) slotMap.set(slot, {});
@@ -379,9 +439,9 @@
       }
 
       lastSlotMap = slotMap;
-      const totalCycles = Math.max(cycleSet.size, ...Object.values(stats).map(s => s.count));
-      statusEl.textContent = `Loaded ${loadedRows.length.toLocaleString()} readings across ${dayList.length} day(s) (${use15Min ? "15-min detail" : "hourly averages"}).`;
-      renderSummaryTable(stats, totalCycles);
+      const resLabel = use15Min ? "15-min detail" : "hourly averages";
+      statusEl.textContent = "Loaded " + loadedRows.length.toLocaleString() + " readings across " + dayList.length + " day(s) (" + scanCycles.size + " scan cycles \u2022 " + resLabel + ").";
+      renderSummaryTable(stats, scanCycles.size);
       renderCharts(slotMap);
     }
 
@@ -391,21 +451,23 @@
       for (const r of ROOM_CONFIG) {
         const s = stats[r.key];
         const tr = document.createElement("tr");
-        if (!s || s.count === 0) {
-          tr.innerHTML = `<td><strong>${r.label}</strong></td><td class="log-bad">0.0% (0/${totalCycles})</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td>`;
+        if (!s) {
+          tr.innerHTML =
+            '<td><span class="room-dot" style="background:' + r.color + '"></span>' + r.label + '</td>' +
+            '<td class="pct-low">0.0% (0/' + totalCycles + ')</td>' +
+            '<td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td>';
         } else {
-          const pct = totalCycles > 0 ? (s.count / totalCycles) * 100 : 100;
-          const pctCls = pct >= 95 ? "log-good" : (pct >= 85 ? "log-warn" : "log-bad");
-          tr.innerHTML = `
-            <td><strong>${r.label}</strong></td>
-            <td class="${pctCls}">${pct.toFixed(1)}% (${s.count}/${totalCycles})</td>
-            <td>${s.minT.toFixed(1)}°C<span class="ts-sub">${s.minTTs}</span></td>
-            <td>${(s.sumT / s.count).toFixed(1)}°C</td>
-            <td>${s.maxT.toFixed(1)}°C<span class="ts-sub">${s.maxTTs}</span></td>
-            <td>${s.minH.toFixed(0)}%<span class="ts-sub">${s.minHTs}</span></td>
-            <td>${(s.sumH / s.count).toFixed(0)}%</td>
-            <td>${s.maxH.toFixed(0)}%<span class="ts-sub">${s.maxHTs}</span></td>
-          `;
+          const pct = totalCycles > 0 ? Math.min(100, (s.count / totalCycles) * 100) : 100;
+          const pctCls = pct >= 95 ? "pct-good" : (pct >= 85 ? "pct-warn" : "pct-low");
+          tr.innerHTML =
+            '<td><span class="room-dot" style="background:' + r.color + '"></span>' + r.label + '</td>' +
+            '<td class="' + pctCls + '">' + pct.toFixed(1) + '% (' + s.count + '/' + totalCycles + ')</td>' +
+            '<td>' + s.minT.toFixed(1) + '&deg;C<span class="ts-sub">' + fmtShortTs(s.minTTs) + '</span></td>' +
+            '<td><strong>' + (s.sumT / s.count).toFixed(1) + '&deg;C</strong></td>' +
+            '<td>' + s.maxT.toFixed(1) + '&deg;C<span class="ts-sub">' + fmtShortTs(s.maxTTs) + '</span></td>' +
+            '<td>' + s.minH.toFixed(0) + '%<span class="ts-sub">' + fmtShortTs(s.minHTs) + '</span></td>' +
+            '<td><strong>' + (s.sumH / s.count).toFixed(0) + '%</strong></td>' +
+            '<td>' + s.maxH.toFixed(0) + '%<span class="ts-sub">' + fmtShortTs(s.maxHTs) + '</span></td>';
         }
         tbody.appendChild(tr);
       }
@@ -415,7 +477,7 @@
       if (charts[canvasId]) charts[canvasId].destroy();
       datasets.push({
         label: refLabel,
-        data: labels.map(() => refVal),
+        data: labels.map(function () { return refVal; }),
         borderColor: "#8b949e",
         borderDash: [5, 5],
         borderWidth: 1.5,
@@ -426,7 +488,7 @@
       const ctx = document.getElementById(canvasId).getContext("2d");
       charts[canvasId] = new Chart(ctx, {
         type: "line",
-        data: { labels, datasets },
+        data: { labels: labels, datasets: datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -442,48 +504,50 @@
 
     function renderCharts(slotMap) {
       const sortedSlots = Array.from(slotMap.keys()).sort();
-      const makeSets = (activeSet, field) =>
-        ROOM_CONFIG.filter(r => activeSet.has(r.key)).map(r => ({
-          label: r.label,
-          data: sortedSlots.map(s => {
-            const cell = slotMap.get(s)[r.key];
-            return cell ? +(cell[field] / cell.n).toFixed(2) : null;
-          }),
-          borderColor: r.color,
-          backgroundColor: r.color,
-          borderWidth: 2,
-          pointRadius: sortedSlots.length <= 120 ? 1.5 : 0,
-          spanGaps: true,
-          tension: 0.25
-        }));
+      const makeSets = function (activeSet, field) {
+        return ROOM_CONFIG.filter(function (r) { return activeSet.has(r.key); }).map(function (r) {
+          return {
+            label: r.label,
+            data: sortedSlots.map(function (s) {
+              const cell = slotMap.get(s)[r.key];
+              return cell ? Number((cell[field] / cell.n).toFixed(1)) : null;
+            }),
+            borderColor: r.color,
+            backgroundColor: r.color,
+            borderWidth: 2,
+            pointRadius: sortedSlots.length <= 120 ? 1.5 : 0.8,
+            spanGaps: true,
+            tension: 0.25
+          };
+        });
+      };
 
-      buildChart("tempChart1",   sortedSlots, makeSets(leftRooms, "sumT"),  cfg.tRef, `${cfg.tRef}°C Ref`, cfg.tMin, cfg.tMax);
-      buildChart("tempChart2",   sortedSlots, makeSets(rightRooms, "sumT"), cfg.tRef, `${cfg.tRef}°C Ref`, cfg.tMin, cfg.tMax);
-      buildChart("humChart1",    sortedSlots, makeSets(leftRooms, "sumH"),  cfg.hRef, `${cfg.hRef}% Ref`,  cfg.hMin, cfg.hMax);
-      buildChart("humChart2",    sortedSlots, makeSets(rightRooms, "sumH"),  cfg.hRef, `${cfg.hRef}% Ref`,  cfg.hMin, cfg.hMax);
-      buildChart("spreadChart1", sortedSlots, makeSets(leftRooms, "sumS"),  cfg.sRef, `${cfg.sRef}°C Watch`, cfg.sMin, cfg.sMax);
-      buildChart("spreadChart2", sortedSlots, makeSets(rightRooms, "sumS"), cfg.sRef, `${cfg.sRef}°C Watch`, cfg.sMin, cfg.sMax);
+      buildChart("tempChart1",   sortedSlots, makeSets(leftRooms, "sumT"),  cfg.tRef, cfg.tRef + "\u00B0C Ref", cfg.tMin, cfg.tMax);
+      buildChart("tempChart2",   sortedSlots, makeSets(rightRooms, "sumT"), cfg.tRef, cfg.tRef + "\u00B0C Ref", cfg.tMin, cfg.tMax);
+      buildChart("humChart1",    sortedSlots, makeSets(leftRooms, "sumH"),  cfg.hRef, cfg.hRef + "% Ref",       cfg.hMin, cfg.hMax);
+      buildChart("humChart2",    sortedSlots, makeSets(rightRooms, "sumH"), cfg.hRef, cfg.hRef + "% Ref",       cfg.hMin, cfg.hMax);
+      buildChart("spreadChart1", sortedSlots, makeSets(leftRooms, "sumS"),  cfg.sRef, cfg.sRef + "\u00B0C Watch", cfg.sMin, cfg.sMax);
+      buildChart("spreadChart2", sortedSlots, makeSets(rightRooms, "sumS"), cfg.sRef, cfg.sRef + "\u00B0C Watch", cfg.sMin, cfg.sMax);
     }
 
     function downloadCsv() {
       if (!loadedRows.length) return;
-      const activeAll = new Set([...leftRooms, ...rightRooms]);
       const lines = ["Room,Timestamp,Temperature_C,Humidity_Pct,Battery_Pct"];
       for (const r of loadedRows) {
-        if (activeAll.has(r[0])) lines.push(r.join(","));
+        lines.push(r.join(","));
       }
-      const blob = new Blob([lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Home_Climate_${document.getElementById("start-date").value}_to_${document.getElementById("end-date").value}.csv`;
+      a.download = "Home_Climate_" + document.getElementById("start-date").value + "_to_" + document.getElementById("end-date").value + ".csv";
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    syncSettingsUI();
-    renderPills();
+    populateSettingsInputs();
+    renderSidePills("left");
+    renderSidePills("right");
     loadPreset(7);
   </script>
 </body>
