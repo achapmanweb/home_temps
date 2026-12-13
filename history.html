@@ -419,7 +419,8 @@
         if (!line || line.startsWith("Room,")) continue;
         const parts = line.split(",");
         if (parts.length < 4) continue;
-        const room = parts[0].trim();
+        const room = parts[0].trim().toLowerCase();
+
         const ts = parts[1].trim();
         const temp = parseFloat(parts[2]);
         const hum = parseFloat(parts[3]);
