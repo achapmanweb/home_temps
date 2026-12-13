@@ -491,8 +491,10 @@
     lastSlotMap = slotMap;
     const totalCycles = scanCycles.size;
     statusEl.textContent = "Loaded " + loadedRows.length.toLocaleString() + " readings across " + totalCycles + " scan cycles (" + (use15Min ? "15-min detail" : "hourly averages") + ").";
-    renderSummaryTable(stats, totalCycles);
-    renderCharts(slotMap);
+    renderSummaryTable(stats);
+renderCharts(slotMap);
+renderOverlayCharts();
+
   }
 
   function renderSummaryTable(stats, totalCycles) {
@@ -701,7 +703,8 @@
   populateSettingsInputs();
   refreshDualBars();
   renderOverlayControls();
-  loadPreset(1).then(() => renderOverlayCharts());
+  loadPreset(1);
+
 </script>
 </body>
 </html>
