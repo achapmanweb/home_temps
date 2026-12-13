@@ -8,14 +8,20 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0d1117; color: #e6edf3; padding: 16px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-    .title-group h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
-    .live-clock { font-size: 0.92rem; color: #58a6ff; font-weight: 600; margin-bottom: 4px; }
+    header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .header-left h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; align-items: center; gap: 10px; }
+    .header-center { font-size: 1.35rem; font-weight: 700; color: #e6edf3; text-align: center; white-space: nowrap; }
+    .header-right { display: flex; justify-content: flex-end; }
     button, a.nav-btn { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; }
     button:hover, a.nav-btn:hover { background: #30363d; }
     .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
-    @media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1150px) {
+      header { grid-template-columns: 1fr; text-align: left; }
+      .header-center { text-align: left; }
+      .header-right { justify-content: flex-start; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; border-top: 3px solid #58a6ff; }
     .card.cold { border-top-color: #f85149; background: #1c1418; }
     .card.stale { border-top-color: #d29922; opacity: 0.88; }
@@ -24,14 +30,14 @@
     .stale-tag { color: #d29922; font-size: 0.74rem; font-weight: 700; margin-left: 5px; }
     .card-batt { font-size: 0.82rem; color: #8b949e; }
     .card-batt.low { color: #d29922; font-weight: 700; }
-    .card-temp-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .card-temp-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
     .card-temp { font-size: 1.85rem; font-weight: 700; color: #58a6ff; }
     .card.cold .card-temp { color: #f85149; }
+    .yest-temp { font-size: 1.05rem; font-weight: 700; color: #f2cc60; }
     .trend { font-size: 1.45rem; font-weight: 800; line-height: 1; }
     .trend.up { color: #ffa657; }
     .trend.down { color: #58a6ff; }
     .trend.flat { color: #8b949e; }
-    .yest-temp { font-size: 0.95rem; font-weight: 700; color: #e3b341; }
     .card-hl { font-size: 0.96rem; font-weight: 600; margin-bottom: 8px; display: flex; gap: 12px; }
     .hl-high { color: #f85149; }
     .hl-low { color: #58a6ff; }
@@ -50,15 +56,17 @@
 </head>
 <body>
   <header>
-    <div class="title-group">
+    <div class="header-left">
       <h1>Home Room Temperatures &amp; Humidity</h1>
-      <div class="live-clock" id="live-clock">Loading current date &amp; time...</div>
       <div class="meta">
         <span id="last-updated">Loading daily archives...</span>
         <button onclick="loadDashboard()">Refresh</button>
       </div>
     </div>
-    <a href="history.html" class="nav-btn">📊 History &amp; Export →</a>
+    <div class="header-center" id="live-clock"></div>
+    <div class="header-right">
+      <a href="history.html" class="nav-btn">📊 History &amp; Export →</a>
+    </div>
   </header>
 
   <div class="cards" id="room-cards"></div>
@@ -100,24 +108,18 @@
 
     function updateClock() {
       const now = new Date();
-      const opts = { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" };
-      document.getElementById("live-clock").textContent = now.toLocaleDateString("en-GB", opts);
+      const opts = { weekday: "long", day: "numeric", month: "short", year: "numeric" };
+      const dateStr = now.toLocaleDateString("en-GB", opts);
+      const timeStr = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("live-clock").textContent = `${dateStr} • ${timeStr}`;
     }
-    updateClock();
-    setInterval(updateClock, 1000);
 
-    function getArchiveCandidates(dateObj) {
+    function candidateFilesForDate(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, "0");
       const d = String(dateObj.getDate()).padStart(2, "0");
       const base = `Archive_${y}_${m}_${d}`;
-      return [
-        `${base}.csv`,
-        `${base}_00.csv`,
-        `${base}_06.csv`,
-        `${base}_12.csv`,
-        `${base}_18.csv`
-      ];
+      return [`${base}.csv`, `${base}_00.csv`, `${base}_06.csv`, `${base}_12.csv`, `${base}_18.csv`];
     }
 
     function calcDewPoint(tempC, rh) {
@@ -136,8 +138,7 @@
     async function fetchArchiveText(filename) {
       try {
         const res = await fetch(`${filename}?t=${Date.now()}`);
-        if (!res.ok) return "";
-        return await res.text();
+        return res.ok ? await res.text() : "";
       } catch (e) {
         return "";
       }
@@ -146,20 +147,20 @@
     async function loadDashboard() {
       const now = new Date();
       const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-      const dayBefore = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+      const twoDaysAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000);
       const files = [
-        ...getArchiveCandidates(dayBefore),
-        ...getArchiveCandidates(yesterday),
-        ...getArchiveCandidates(now)
+        ...candidateFilesForDate(twoDaysAgo),
+        ...candidateFilesForDate(yesterday),
+        ...candidateFilesForDate(now)
       ];
 
       const texts = await Promise.all(files.map(fetchArchiveText));
       const allLines = texts.join("\n").split(/\r?\n/);
 
       const cutoff24Ms = now.getTime() - 24 * 60 * 60 * 1000;
-      const cutoff48Ms = now.getTime() - 48 * 60 * 60 * 1000;
-      const roomHistory = {};
+      const cutoff27Ms = now.getTime() - 27 * 60 * 60 * 1000;
       const allRoomReadings = {};
+      const room24h = {};
       const slotMap = new Map();
       let latestTimestamp = "";
 
@@ -177,80 +178,72 @@
 
         const parsedDate = new Date(ts.replace(" ", "T"));
         const ms = parsedDate.getTime();
-        if (isNaN(ms) || ms < cutoff48Ms) continue;
+        if (isNaN(ms) || ms < cutoff27Ms) continue;
 
         if (!allRoomReadings[room]) allRoomReadings[room] = [];
         allRoomReadings[room].push({ ts, ms, temp, hum, batt });
 
-        if (ms < cutoff24Ms) continue;
+        if (ms >= cutoff24Ms) {
+          if (!latestTimestamp || ts > latestTimestamp) latestTimestamp = ts;
+          if (!room24h[room]) room24h[room] = [];
+          room24h[room].push({ ts, ms, temp, hum, batt });
 
-        if (!latestTimestamp || ts > latestTimestamp) latestTimestamp = ts;
-        if (!roomHistory[room]) roomHistory[room] = [];
-        roomHistory[room].push({ ts, ms, temp, hum, batt });
-
-        const slot = snap15(ts);
-        if (!slotMap.has(slot)) slotMap.set(slot, {});
-        slotMap.get(slot)[room] = { temp, hum };
+          const slot = snap15(ts);
+          if (!slotMap.has(slot)) slotMap.set(slot, {});
+          slotMap.get(slot)[room] = { temp, hum };
+        }
       }
 
       document.getElementById("last-updated").textContent =
         latestTimestamp ? `Last logged: ${latestTimestamp} (24h rolling archive)` : "No readings found in last 24h";
 
-      renderCards(roomHistory, allRoomReadings, latestTimestamp);
+      renderCards(room24h, allRoomReadings, latestTimestamp);
       renderAllCharts(slotMap);
     }
 
-    function findYesterdayReading(allList, latestMs) {
-      if (!allList || !allList.length || !latestMs) return null;
-      const targetMs = latestMs - 24 * 60 * 60 * 1000;
-      let best = null;
-      let bestDiff = Infinity;
-      for (const item of allList) {
-        const diff = Math.abs(item.ms - targetMs);
-        if (diff < bestDiff && diff <= 45 * 60 * 1000) {
-          bestDiff = diff;
-          best = item;
-        }
-      }
-      return best;
-    }
-
-    function renderCards(roomHistory, allRoomReadings, latestTimestamp) {
+    function renderCards(room24h, allRoomReadings, latestTimestamp) {
       const container = document.getElementById("room-cards");
       container.innerHTML = "";
       const latestMs = latestTimestamp ? new Date(latestTimestamp.replace(" ", "T")).getTime() : 0;
 
       for (const r of ROOM_CONFIG) {
-        const list = (roomHistory[r.key] || []).sort((a, b) => a.ts.localeCompare(b.ts));
+        const list = (room24h[r.key] || []).sort((a, b) => a.ms - b.ms);
+        const fullList = (allRoomReadings[r.key] || []).sort((a, b) => a.ms - b.ms);
         const d = list.length ? list[list.length - 1] : null;
         const prev = list.length >= 2 ? list[list.length - 2] : null;
-        const yest = findYesterdayReading(allRoomReadings[r.key], d ? d.ms : latestMs);
 
-        let highT = null, lowT = null;
-        for (const item of list) {
-          if (highT === null || item.temp > highT) highT = item.temp;
-          if (lowT === null || item.temp < lowT) lowT = item.temp;
+        let yestStr = "";
+        if (d && fullList.length) {
+          const targetMs = d.ms - 24 * 60 * 60 * 1000;
+          let best = null;
+          let bestDiff = 45 * 60 * 1000;
+          for (const item of fullList) {
+            const diff = Math.abs(item.ms - targetMs);
+            if (diff <= bestDiff) {
+              bestDiff = diff;
+              best = item;
+            }
+          }
+          if (best) {
+            yestStr = `<span class="yest-temp" title="Yesterday at ${best.ts.slice(11, 16)}">(${best.temp.toFixed(1)}°)</span>`;
+          }
         }
 
-        let trendSymbol = "→", trendClass = "flat", diffTitle = "Steady vs previous reading";
-        if (d && prev) {
-          const diff = d.temp - prev.temp;
-          if (diff > 0.05) { trendSymbol = "↑"; trendClass = "up"; diffTitle = `+${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`; }
-          else if (diff < -0.05) { trendSymbol = "↓"; trendClass = "down"; diffTitle = `${diff.toFixed(1)}°C since ${prev.ts.slice(11, 16)}`; }
-        }
+        const highT = list.length ? Math.max(...list.map(x => x.temp)).toFixed(1) + "°" : "--";
+        const lowT  = list.length ? Math.min(...list.map(x => x.temp)).toFixed(1) + "°" : "--";
+        const diff  = (d && prev) ? d.temp - prev.temp : 0;
+        const arrow = diff > 0.05 ? "↑" : (diff < -0.05 ? "↓" : "→");
+        const tCls  = diff > 0.05 ? "up" : (diff < -0.05 ? "down" : "flat");
 
         const cold     = d && d.temp < 18.0;
         const lowBatt  = d && !isNaN(d.batt) && d.batt <= 15;
-        const roomMs   = d ? d.ms : 0;
-        const isStale  = !d || (latestMs - roomMs > 10 * 60 * 1000);
+        const dpNum    = d ? calcDewPoint(d.temp, d.hum) : null;
+        const dp       = dpNum !== null ? dpNum.toFixed(1) : "--";
+        const spread   = dpNum !== null ? (d.temp - dpNum) : 99;
+        const dpCls    = spread <= 4.5 ? "dp-risk" : (spread <= 6.5 ? "dp-warn" : "");
+        const humCls   = !d ? "" : (d.hum < 40 ? "hum-low" : (d.hum > 60 ? "hum-high" : "hum-ok"));
+        const isStale  = !d || (latestMs - d.ms > 10 * 60 * 1000);
         const staleTag = d && isStale ? `<span class="stale-tag">⚠ ${d.ts.slice(11, 16)}</span>` : (!d ? `<span class="stale-tag">⚠ No data</span>` : "");
-
-        const dpNum  = d ? calcDewPoint(d.temp, d.hum) : null;
-        const dp     = dpNum !== null ? dpNum.toFixed(1) : "--";
-        const spread = dpNum !== null ? (d.temp - dpNum) : 99;
-        const dpCls  = spread <= 4.5 ? "dp-risk" : (spread <= 6.5 ? "dp-warn" : "");
-        const humCls = !d ? "" : (d.hum < 40 ? "hum-low" : (d.hum > 60 ? "hum-high" : "hum-ok"));
-        const yestHtml = yest ? `<span class="yest-temp" title="Yesterday at ${yest.ts.slice(11, 16)}">(${yest.temp.toFixed(1)}°)</span>` : "";
 
         const card = document.createElement("div");
         card.className = "card" + (cold ? " cold" : "") + (isStale ? " stale" : "");
@@ -261,12 +254,12 @@
           </div>
           <div class="card-temp-row">
             <span class="card-temp">${d ? d.temp.toFixed(1) + "°C" : "--"}</span>
-            ${d ? `<span class="trend ${trendClass}" title="${diffTitle}">${trendSymbol}</span>` : ""}
-            ${yestHtml}
+            ${yestStr}
+            ${d ? `<span class="trend ${tCls}">${arrow}</span>` : ""}
           </div>
           <div class="card-hl">
-            <span class="hl-high">H: ${highT !== null ? highT.toFixed(1) + "°" : "--"}</span>
-            <span class="hl-low">L: ${lowT !== null ? lowT.toFixed(1) + "°" : "--"}</span>
+            <span class="hl-high">H: ${highT}</span>
+            <span class="hl-low">L: ${lowT}</span>
           </div>
           <div class="card-sub">
             <span class="${humCls}">💧 ${d ? d.hum.toFixed(0) + "%" : "--"}</span>
@@ -326,6 +319,8 @@
       buildChart("humChart2",  sortedSlots, makeSets(2, "hum"),  65, "65% Damp Watch", 45, 75);
     }
 
+    updateClock();
+    setInterval(updateClock, 1000);
     loadDashboard();
     setInterval(loadDashboard, 5 * 60 * 1000);
   </script>

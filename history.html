@@ -11,31 +11,35 @@
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .title-group h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; }
     button, a.nav-btn, input[type="date"] { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
     button:hover, a.nav-btn:hover { background: #30363d; }
     button.active { background: #1f6feb; border-color: #388bfd; color: #ffffff; font-weight: 600; }
     button.download-btn { background: #238636; border-color: #2ea043; color: #ffffff; font-weight: 600; margin-left: auto; }
     button.download-btn:hover { background: #2ea043; }
-    .col-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-    @media (max-width: 760px) { .col-selectors { grid-template-columns: 1fr; } }
-    .room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #161b22; border: 1px solid #30363d; padding: 10px 12px; border-radius: 8px; }
-    .bar-title { font-size: 0.82rem; font-weight: 700; color: #c9d1d9; width: 100%; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
-    .room-pill { border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 600; opacity: 0.42; transition: 0.15s; }
-    .room-pill.on { opacity: 1; background: #1c2128; }
     .summary-wrap { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; margin-bottom: 18px; overflow-x: auto; }
     .summary-wrap h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
     th, td { padding: 8px 10px; border-bottom: 1px solid #21262d; }
     th { color: #8b949e; font-weight: 600; }
     .pct-good { color: #3fb950; font-weight: 700; }
     .pct-warn { color: #d29922; font-weight: 700; }
-    .pct-low  { color: #f85149; font-weight: 700; }
+    .pct-low { color: #f85149; font-weight: 700; }
+    .col-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #161b22; border: 1px solid #30363d; padding: 10px 12px; border-radius: 8px; }
+    .bar-title { font-size: 0.82rem; font-weight: 700; color: #c9d1d9; margin-right: 4px; }
+    .room-pill { border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 600; opacity: 0.45; transition: 0.15s; }
+    .room-pill.on { opacity: 1; background: #1c2128; }
+    .bar-actions { margin-left: auto; display: flex; gap: 4px; }
+    .bar-actions button { padding: 3px 8px; font-size: 0.74rem; }
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
     .canvas-wrap { position: relative; height: 260px; }
-    @media (max-width: 760px) { .charts { grid-template-columns: 1fr; } button.download-btn { margin-left: 0; } }
+    @media (max-width: 860px) {
+      .col-selectors, .charts { grid-template-columns: 1fr; }
+      button.download-btn { margin-left: 0; }
+    }
   </style>
 </head>
 <body>
@@ -62,11 +66,6 @@
     <button class="download-btn" onclick="downloadFilteredCsv()">⬇ Download CSV</button>
   </div>
 
-  <div class="col-selectors">
-    <div class="room-bar" id="left-toggles"></div>
-    <div class="room-bar" id="right-toggles"></div>
-  </div>
-
   <div class="summary-wrap">
     <h2>Period Min / Average / Max Summary</h2>
     <table>
@@ -86,118 +85,112 @@
     </table>
   </div>
 
+  <div class="col-selectors">
+    <div class="room-bar" id="left-toggles"></div>
+    <div class="room-bar" id="right-toggles"></div>
+  </div>
+
   <div class="charts">
     <div class="chart-box">
-      <h2>Left Column — Temperature (°C)</h2>
+      <h2>Left Column: Temperature (°C)</h2>
       <div class="canvas-wrap"><canvas id="tempChart1"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Right Column — Temperature (°C)</h2>
+      <h2>Right Column: Temperature (°C)</h2>
       <div class="canvas-wrap"><canvas id="tempChart2"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Left Column — Humidity (%)</h2>
+      <h2>Left Column: Humidity (%)</h2>
       <div class="canvas-wrap"><canvas id="humChart1"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Right Column — Humidity (%)</h2>
+      <h2>Right Column: Humidity (%)</h2>
       <div class="canvas-wrap"><canvas id="humChart2"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Left Column — Condensation Buffer (°C)</h2>
+      <h2>Left Column: Condensation Buffer (°C)</h2>
       <div class="canvas-wrap"><canvas id="spreadChart1"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Right Column — Condensation Buffer (°C)</h2>
+      <h2>Right Column: Condensation Buffer (°C)</h2>
       <div class="canvas-wrap"><canvas id="spreadChart2"></canvas></div>
     </div>
   </div>
 
   <script>
     const ROOM_CONFIG = [
-      { key: "Bedroom",     label: "Bedroom",     color: "#58a6ff", group: 1 },
-      { key: "jess",        label: "Jess",        color: "#f778ba", group: 1 },
-      { key: "toilet",      label: "Toilet",      color: "#d2a8ff", group: 1 },
-      { key: "bathroom",    label: "Bathroom",    color: "#3fb950", group: 1 },
-      { key: "living_room", label: "Living Room", color: "#58a6ff", group: 2 },
-      { key: "kitchen",     label: "Kitchen",     color: "#ffa657", group: 2 },
-      { key: "dining_room", label: "Dining Room", color: "#3fb950", group: 2 },
-      { key: "landing",     label: "Landing",     color: "#d2a8ff", group: 2 },
-      { key: "stairs",      label: "Stairs",      color: "#f778ba", group: 2 },
-      { key: "testing",     label: "Testing",     color: "#8b949e", group: 2 }
+      { key: "Bedroom",     label: "Bedroom",     color: "#58a6ff", defaultCol: 1 },
+      { key: "jess",        label: "Jess",        color: "#f778ba", defaultCol: 1 },
+      { key: "toilet",      label: "Toilet",      color: "#d2a8ff", defaultCol: 1 },
+      { key: "bathroom",    label: "Bathroom",    color: "#3fb950", defaultCol: 1 },
+      { key: "living_room", label: "Living Room", color: "#58a6ff", defaultCol: 2 },
+      { key: "kitchen",     label: "Kitchen",     color: "#ffa657", defaultCol: 2 },
+      { key: "dining_room", label: "Dining Room", color: "#3fb950", defaultCol: 2 },
+      { key: "landing",     label: "Landing",     color: "#d2a8ff", defaultCol: 2 },
+      { key: "stairs",      label: "Stairs",      color: "#f778ba", defaultCol: 2 },
+      { key: "testing",     label: "Testing",     color: "#8b949e", defaultCol: 2 }
     ];
 
     let charts = {};
     let loadedRows = [];
     let lastSlotMap = new Map();
-    let leftRooms  = new Set(ROOM_CONFIG.filter(r => r.group === 1).map(r => r.key));
-    let rightRooms = new Set(ROOM_CONFIG.filter(r => r.group === 2).map(r => r.key));
+    let leftRooms = new Set(ROOM_CONFIG.filter(r => r.defaultCol === 1).map(r => r.key));
+    let rightRooms = new Set(ROOM_CONFIG.filter(r => r.defaultCol === 2).map(r => r.key));
 
-    function renderColumnToggles(containerId, titleText, roomSet, defaultGroup) {
+    function renderColumnToggles(containerId, titleText, targetSet, defaultColNum) {
       const bar = document.getElementById(containerId);
-      bar.innerHTML = "";
-      const header = document.createElement("div");
-      header.className = "bar-title";
-      header.innerHTML = `<span>${titleText}</span>`;
-
-      const btnWrap = document.createElement("span");
-      btnWrap.style.display = "flex";
-      btnWrap.style.gap = "6px";
-
-      const resetBtn = document.createElement("button");
-      resetBtn.style.fontSize = "0.75rem";
-      resetBtn.style.padding = "2px 8px";
-      resetBtn.textContent = "Default";
-      resetBtn.onclick = () => {
-        roomSet.clear();
-        ROOM_CONFIG.filter(r => r.group === defaultGroup).forEach(r => roomSet.add(r.key));
-        renderAllToggleBars();
-        renderCharts(lastSlotMap);
-      };
-
-      const clearBtn = document.createElement("button");
-      clearBtn.style.fontSize = "0.75rem";
-      clearBtn.style.padding = "2px 8px";
-      clearBtn.textContent = roomSet.size > 0 ? "Clear" : "All";
-      clearBtn.onclick = () => {
-        if (roomSet.size > 0) roomSet.clear();
-        else ROOM_CONFIG.forEach(r => roomSet.add(r.key));
-        renderAllToggleBars();
-        renderCharts(lastSlotMap);
-      };
-
-      btnWrap.appendChild(resetBtn);
-      btnWrap.appendChild(clearBtn);
-      header.appendChild(btnWrap);
-      bar.appendChild(header);
-
+      bar.innerHTML = `<span class="bar-title">${titleText}:</span>`;
       for (const r of ROOM_CONFIG) {
-        const isOn = roomSet.has(r.key);
+        const isOn = targetSet.has(r.key);
         const btn = document.createElement("button");
         btn.className = "room-pill" + (isOn ? " on" : "");
         btn.style.borderColor = isOn ? r.color : "#30363d";
         btn.style.color = isOn ? r.color : "#8b949e";
         btn.textContent = (isOn ? "✓ " : "") + r.label;
         btn.onclick = () => {
-          if (roomSet.has(r.key)) roomSet.delete(r.key);
-          else roomSet.add(r.key);
-          renderAllToggleBars();
+          if (targetSet.has(r.key)) targetSet.delete(r.key);
+          else targetSet.add(r.key);
+          renderAllToggles();
           renderCharts(lastSlotMap);
         };
         bar.appendChild(btn);
       }
+      const actions = document.createElement("div");
+      actions.className = "bar-actions";
+
+      const defBtn = document.createElement("button");
+      defBtn.textContent = "Default";
+      defBtn.onclick = () => {
+        targetSet.clear();
+        ROOM_CONFIG.filter(r => r.defaultCol === defaultColNum).forEach(r => targetSet.add(r.key));
+        renderAllToggles();
+        renderCharts(lastSlotMap);
+      };
+
+      const clearBtn = document.createElement("button");
+      clearBtn.textContent = targetSet.size > 0 ? "Clear" : "All";
+      clearBtn.onclick = () => {
+        if (targetSet.size > 0) targetSet.clear();
+        else ROOM_CONFIG.forEach(r => targetSet.add(r.key));
+        renderAllToggles();
+        renderCharts(lastSlotMap);
+      };
+
+      actions.appendChild(defBtn);
+      actions.appendChild(clearBtn);
+      bar.appendChild(actions);
     }
 
-    function renderAllToggleBars() {
-      renderColumnToggles("left-toggles",  "Left Charts — Select Rooms",  leftRooms,  1);
-      renderColumnToggles("right-toggles", "Right Charts — Select Rooms", rightRooms, 2);
+    function renderAllToggles() {
+      renderColumnToggles("left-toggles", "Left Charts", leftRooms, 1);
+      renderColumnToggles("right-toggles", "Right Charts", rightRooms, 2);
     }
 
     function toIsoDate(d) {
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
-    function getArchiveCandidatesForDay(d) {
+    function candidateFilesForDate(d) {
       const base = "Archive_" + d.getFullYear() + "_" + String(d.getMonth() + 1).padStart(2, "0") + "_" + String(d.getDate()).padStart(2, "0");
       return [`${base}.csv`, `${base}_00.csv`, `${base}_06.csv`, `${base}_12.csv`, `${base}_18.csv`];
     }
@@ -258,17 +251,18 @@
       const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
       const last = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
       while (cursor <= last) {
-        files.push(...getArchiveCandidatesForDay(cursor));
-        dayCount++;
+        files.push(...candidateFilesForDate(cursor));
         cursor.setDate(cursor.getDate() + 1);
+        dayCount++;
       }
 
+      const use15Min = dayCount <= 3;
       const texts = await Promise.all(files.map(fetchArchive));
       loadedRows = [];
       const stats = {};
       const slotMap = new Map();
-      const uniqueBatches = new Set();
-      const seenKeys = new Set();
+      const scanSlots = new Set();
+      const seenKey = new Set();
 
       for (const text of texts) {
         for (const line of text.split(/\r?\n/)) {
@@ -282,15 +276,15 @@
           const batt = parseInt(parts[4], 10);
           if (isNaN(temp) || isNaN(hum)) continue;
 
-          const dedupKey = `${room}|${ts}`;
-          if (seenKeys.has(dedupKey)) continue;
-          seenKeys.add(dedupKey);
-
           const ms = new Date(ts.replace(" ", "T")).getTime();
           if (rolling24h && ms < startDate.getTime()) continue;
 
-          const batchSlot = snapSlot(ts, true);
-          uniqueBatches.add(batchSlot);
+          const dedup = `${room}|${ts}`;
+          if (seenKey.has(dedup)) continue;
+          seenKey.add(dedup);
+
+          const slot15 = snapSlot(ts, true);
+          scanSlots.add(slot15);
 
           loadedRows.push([room, ts, temp.toFixed(1), hum.toFixed(1), isNaN(batt) ? "" : batt]);
 
@@ -304,26 +298,26 @@
           st.sumH += hum;
           st.count++;
 
-          const slot = snapSlot(ts, dayCount <= 3);
-          if (!slotMap.has(slot)) slotMap.set(slot, {});
+          const chartSlot = snapSlot(ts, use15Min);
+          if (!slotMap.has(chartSlot)) slotMap.set(chartSlot, {});
           const spread = temp - calcDewPoint(temp, hum);
-          const cell = slotMap.get(slot)[room] || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
+          const cell = slotMap.get(chartSlot)[room] || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
           cell.sumT += temp;
           cell.sumH += hum;
           cell.sumS += spread;
           cell.n++;
-          slotMap.get(slot)[room] = cell;
+          slotMap.get(chartSlot)[room] = cell;
         }
       }
 
-      const maxReadings = Math.max(uniqueBatches.size, ...Object.values(stats).map(s => s.count), 1);
       lastSlotMap = slotMap;
-      statusEl.textContent = `Loaded ${loadedRows.length.toLocaleString()} readings across ${dayCount} day(s) (${maxReadings} scan cycles).`;
-      renderSummaryTable(stats, maxReadings);
+      const totalCycles = scanSlots.size;
+      statusEl.textContent = `Loaded ${loadedRows.length.toLocaleString()} readings across ${totalCycles} scan cycles (${use15Min ? "15-min" : "hourly"} view).`;
+      renderSummaryTable(stats, totalCycles);
       renderCharts(slotMap);
     }
 
-    function renderSummaryTable(stats, maxReadings) {
+    function renderSummaryTable(stats, totalCycles) {
       const tbody = document.getElementById("summary-body");
       tbody.innerHTML = "";
       for (const r of ROOM_CONFIG) {
@@ -332,7 +326,7 @@
         if (!st) {
           tr.innerHTML = `<td>${r.label}</td><td colspan="7" style="color:#8b949e;">No data in selected range</td>`;
         } else {
-          const pct = Math.min(100, (st.count / maxReadings) * 100);
+          const pct = totalCycles > 0 ? Math.min(100, (st.count / totalCycles) * 100) : 0;
           const pctCls = pct >= 95 ? "pct-good" : (pct >= 85 ? "pct-warn" : "pct-low");
           tr.innerHTML = `
             <td style="font-weight:600; color:${r.color};">${r.label}</td>
@@ -342,7 +336,7 @@
             <td>${st.minH.toFixed(0)}%</td>
             <td><strong>${(st.sumH / st.count).toFixed(0)}%</strong></td>
             <td>${st.maxH.toFixed(0)}%</td>
-            <td class="${pctCls}" title="${st.count} of ${maxReadings} cycles">${pct.toFixed(1)}% <span style="color:#8b949e; font-weight:400; font-size:0.78rem;">(${st.count}/${maxReadings})</span></td>
+            <td><span class="${pctCls}">${pct.toFixed(1)}%</span> <span style="color:#8b949e; font-size:0.78rem;">(${st.count}/${totalCycles})</span></td>
           `;
         }
         tbody.appendChild(tr);
@@ -390,15 +384,15 @@
           borderColor: r.color,
           backgroundColor: r.color,
           borderWidth: 2,
-          pointRadius: 1.5,
+          pointRadius: sortedSlots.length <= 120 ? 1.5 : 1,
           spanGaps: true,
           tension: 0.25
         }));
 
-      buildChart("tempChart1",   sortedSlots, makeSets(leftRooms,  "sumT"), 18,  "18°C Min",                14, 24);
-      buildChart("tempChart2",   sortedSlots, makeSets(rightRooms, "sumT"), 18,  "18°C Min",                14, 26);
-      buildChart("humChart1",    sortedSlots, makeSets(leftRooms,  "sumH"), 65,  "65% Damp Watch",          45, 75);
-      buildChart("humChart2",    sortedSlots, makeSets(rightRooms, "sumH"), 65,  "65% Damp Watch",          45, 75);
+      buildChart("tempChart1",   sortedSlots, makeSets(leftRooms,  "sumT"), 18,  "18°C Min",               14, 25);
+      buildChart("tempChart2",   sortedSlots, makeSets(rightRooms, "sumT"), 18,  "18°C Min",               14, 26);
+      buildChart("humChart1",    sortedSlots, makeSets(leftRooms,  "sumH"), 65,  "65% Damp Watch",         45, 75);
+      buildChart("humChart2",    sortedSlots, makeSets(rightRooms, "sumH"), 65,  "65% Damp Watch",         45, 75);
       buildChart("spreadChart1", sortedSlots, makeSets(leftRooms,  "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
       buildChart("spreadChart2", sortedSlots, makeSets(rightRooms, "sumS"), 6.5, "6.5°C Condensation Watch", 2, 16);
     }
@@ -407,7 +401,9 @@
       if (!loadedRows.length) return;
       const activeSet = new Set([...leftRooms, ...rightRooms]);
       const lines = ["Room,Date Time,Temperature_Celsius,Relative_Humidity,Battery_Pct"];
-      for (const r of loadedRows) if (activeSet.has(r[0])) lines.push(r.join(","));
+      for (const r of loadedRows) {
+        if (activeSet.size === 0 || activeSet.has(r[0])) lines.push(r.join(","));
+      }
       const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
@@ -417,7 +413,7 @@
       link.click();
     }
 
-    renderAllToggleBars();
+    renderAllToggles();
     loadPreset(7);
   </script>
 </body>
