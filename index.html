@@ -8,35 +8,38 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0d1117; color: #e6edf3; padding: 16px; }
-    header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 14px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     .title-group h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
     .meta { font-size: 0.85rem; color: #8b949e; display: flex; align-items: center; gap: 10px; }
-    .center-info { text-align: center; }
-    .live-clock { font-size: 1.35rem; font-weight: 700; color: #e6edf3; letter-spacing: 0.2px; }
-    .weather-pill { display: inline-block; margin-top: 4px; background: #161b22; border: 1px solid #30363d; border-radius: 999px; padding: 3px 12px; font-size: 0.82rem; color: #79c0ff; }
-    .header-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .center-group { text-align: center; }
+    .live-clock { font-size: 1.35rem; font-weight: 700; color: #e6edf3; margin-bottom: 4px; }
+    .weather-pill { display: inline-block; background: #161b22; border: 1px solid #30363d; border-radius: 999px; padding: 3px 12px; font-size: 0.82rem; color: #79c0ff; }
+    .nav-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     button, a.nav-btn { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; text-decoration: none; }
     button:hover, a.nav-btn:hover { background: #30363d; }
     button.active { background: #1f6feb; border-color: #388bfd; color: #fff; font-weight: 600; }
-    .settings-panel { display: none; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
-    .settings-panel.open { display: block; }
-    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: end; }
-    .set-item label { display: block; font-size: 0.74rem; color: #8b949e; margin-bottom: 3px; }
-    .set-item input { width: 100%; background: #0d1117; color: #e6edf3; border: 1px solid #30363d; padding: 5px 8px; border-radius: 5px; font-size: 0.84rem; }
+
     .summary-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-    .sum-box { border-right: 1px solid #21262d; padding-right: 10px; }
-    .sum-box:last-child { border-right: none; padding-right: 0; }
-    .sum-lbl { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.4px; }
-    .sum-val { font-size: 0.96rem; font-weight: 700; color: #e6edf3; margin-top: 2px; }
+    .sum-item { border-right: 1px solid #21262d; padding-right: 10px; }
+    .sum-item:last-child { border-right: none; padding-right: 0; }
+    .sum-label { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+    .sum-val { font-size: 0.95rem; font-weight: 700; color: #e6edf3; }
+
+    .settings-drawer { display: none; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+    .settings-drawer.open { display: block; }
+    .settings-grid { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 0.82rem; color: #c9d1d9; }
+    .settings-grid label { display: flex; align-items: center; gap: 6px; }
+    .settings-grid input { width: 62px; background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: 4px; padding: 4px 6px; font-size: 0.82rem; }
+
     .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; border-top: 3px solid #58a6ff; cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
-    .card:hover { transform: translateY(-2px); border-color: #58a6ff; }
-    .card.selected { box-shadow: 0 0 0 2px #58a6ff; background: #1c2432; }
-    .card.dimmed { opacity: 0.45; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; border-top: 3px solid #58a6ff; cursor: pointer; transition: 0.15s; }
+    .card:hover { background: #1c2128; }
     .card.cold { border-top-color: #f85149; background: #1c1418; }
-    .card.stale { border-top-color: #d29922; }
+    .card.stale { border-top-color: #d29922; opacity: 0.88; }
+    .card.selected { outline: 2px solid #58a6ff; background: #1c2430; }
+    .card.dimmed { opacity: 0.42; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .card-room { font-size: 0.95rem; color: #c9d1d9; text-transform: capitalize; font-weight: 700; }
+    .card-room { font-size: 0.95rem; color: #c9d1d9; font-weight: 700; }
     .stale-tag { color: #d29922; font-size: 0.74rem; font-weight: 700; margin-left: 5px; }
     .card-batt { font-size: 0.82rem; color: #8b949e; }
     .card-batt.low { color: #d29922; font-weight: 700; }
@@ -57,16 +60,16 @@
     .hum-high { color: #f85149; font-weight: 700; }
     .dp-warn { color: #d29922; font-weight: 700; }
     .dp-risk { color: #f85149; font-weight: 700; }
+
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .chart-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .chart-box h2 { font-size: 0.95rem; margin-bottom: 10px; color: #c9d1d9; }
     .canvas-wrap { position: relative; height: 250px; }
     @media (max-width: 1100px) {
-      header { grid-template-columns: 1fr; text-align: center; }
-      .meta, .header-actions { justify-content: center; }
-      .summary-bar, .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .charts { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -78,51 +81,47 @@
         <button onclick="loadDashboard()">Refresh</button>
       </div>
     </div>
-    <div class="center-info">
+    <div class="center-group">
       <div class="live-clock" id="live-clock">--</div>
       <div class="weather-pill" id="weather-pill">Isleham Weather: Loading...</div>
     </div>
-    <div class="header-actions">
+    <div class="nav-group">
       <button id="btn-outdoor" class="active" onclick="toggleOutdoor()">Outdoor Line: On</button>
-      <button id="btn-clear-filter" style="display:none;" onclick="clearRoomFilter()">Show All Rooms</button>
-      <button onclick="toggleSettings()">&#9881; Settings</button>
-      <a href="history.html" class="nav-btn">&#128202; History &amp; Export &rarr;</a>
+      <button onclick="toggleSettings()">⚙ Settings</button>
+      <a href="history.html" class="nav-btn">📊 History &amp; Export →</a>
     </div>
   </header>
 
-  <div class="settings-panel" id="settings-panel">
+  <div class="settings-drawer" id="settings-drawer">
     <div class="settings-grid">
-      <div class="set-item"><label>Cold Alert (&deg;C)</label><input type="number" step="0.5" id="set-cold" /></div>
-      <div class="set-item"><label>Damp Watch (%)</label><input type="number" step="1" id="set-damp" /></div>
-      <div class="set-item"><label>Condensation Gap (&deg;C)</label><input type="number" step="0.5" id="set-spread" /></div>
-      <div class="set-item"><label>Temp Charts Min (&deg;C)</label><input type="number" step="1" id="set-tmin" /></div>
-      <div class="set-item"><label>Temp Charts Max (&deg;C)</label><input type="number" step="1" id="set-tmax" /></div>
-      <div class="set-item"><label>Hum Charts Min (%)</label><input type="number" step="5" id="set-hmin" /></div>
-      <div class="set-item"><label>Hum Charts Max (%)</label><input type="number" step="5" id="set-hmax" /></div>
-      <div class="set-item" style="display:flex; gap:6px;">
-        <button class="active" onclick="saveSettings()">Apply</button>
-        <button onclick="resetSettings()">Reset</button>
-      </div>
+      <label>Cold Alert (°C): <input type="number" step="0.5" id="set-cold" onchange="saveSettings()" /></label>
+      <label>Damp Watch (%): <input type="number" step="1" id="set-damp" onchange="saveSettings()" /></label>
+      <label>Dew Gap Watch (°C): <input type="number" step="0.5" id="set-dp" onchange="saveSettings()" /></label>
+      <label>Temp Y-Min: <input type="number" step="1" id="set-tmin" onchange="saveSettings()" /></label>
+      <label>Temp Y-Max: <input type="number" step="1" id="set-tmax" onchange="saveSettings()" /></label>
+      <label>Hum Y-Min: <input type="number" step="5" id="set-hmin" onchange="saveSettings()" /></label>
+      <label>Hum Y-Max: <input type="number" step="5" id="set-hmax" onchange="saveSettings()" /></label>
+      <button onclick="resetSettings()">Reset Defaults</button>
     </div>
   </div>
 
   <div class="summary-bar" id="summary-bar">
-    <div class="sum-box"><div class="sum-lbl">Whole-House Avg</div><div class="sum-val" id="sum-avg">--</div></div>
-    <div class="sum-box"><div class="sum-lbl">Warmest Room</div><div class="sum-val" id="sum-warm">--</div></div>
-    <div class="sum-box"><div class="sum-lbl">Coolest Room</div><div class="sum-val" id="sum-cool">--</div></div>
-    <div class="sum-box"><div class="sum-lbl">Highest Humidity</div><div class="sum-val" id="sum-hum">--</div></div>
-    <div class="sum-box"><div class="sum-lbl">Closest to Condensation</div><div class="sum-val" id="sum-cond">--</div></div>
+    <div class="sum-item"><div class="sum-label">Whole-House Avg</div><div class="sum-val" id="sum-avg">--</div></div>
+    <div class="sum-item"><div class="sum-label">Warmest Room</div><div class="sum-val" id="sum-warm">--</div></div>
+    <div class="sum-item"><div class="sum-label">Coolest Room</div><div class="sum-val" id="sum-cool">--</div></div>
+    <div class="sum-item"><div class="sum-label">Highest Humidity</div><div class="sum-val" id="sum-hum">--</div></div>
+    <div class="sum-item"><div class="sum-label">Closest to Condensation</div><div class="sum-val" id="sum-dp">--</div></div>
   </div>
 
   <div class="cards" id="room-cards"></div>
 
   <div class="charts">
     <div class="chart-box">
-      <h2>Bedrooms, Bathroom &amp; Toilet (&deg;C)</h2>
+      <h2>Bedrooms, Bathroom &amp; Toilet (°C)</h2>
       <div class="canvas-wrap"><canvas id="tempChart1"></canvas></div>
     </div>
     <div class="chart-box">
-      <h2>Living Areas, Kitchen &amp; Hallways (&deg;C)</h2>
+      <h2>Living Areas, Kitchen &amp; Hallways (°C)</h2>
       <div class="canvas-wrap"><canvas id="tempChart2"></canvas></div>
     </div>
     <div class="chart-box">
@@ -149,90 +148,92 @@
       { key: "testing",     label: "Testing",     color: "#8b949e", group: 2 }
     ];
 
-    const DEFAULT_CFG = { cold: 18.0, damp: 65, spread: 6.5, tmin: 14, tmax: 26, hmin: 40, hmax: 80 };
-    let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem("homeTempsLiveCfg") || "{}"));
+    const DEFAULT_SETTINGS = {
+      cold: 18.0,
+      damp: 65,
+      dp: 6.5,
+      tmin: 14,
+      tmax: 26,
+      hmin: 40,
+      hmax: 80,
+      showOutdoor: true
+    };
+
+    let settings = Object.assign({}, DEFAULT_SETTINGS);
+    try {
+      const saved = JSON.parse(localStorage.getItem("homeTempsSettings") || "null");
+      if (saved) settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    } catch (e) {}
+
     let charts = {};
-    let showOutdoor = true;
     let selectedRoom = null;
-    let outdoorHourly = new Map();
-    let cachedHistory = {};
-    let cachedSlots = new Map();
-    let cachedLatestTs = "";
+    let lastRoomHistory = {};
+    let lastSlotMap = new Map();
+    let lastLatestTs = "";
+    let outdoorHourly = {};
+
+    function applySettingsInputs() {
+      document.getElementById("set-cold").value = settings.cold;
+      document.getElementById("set-damp").value = settings.damp;
+      document.getElementById("set-dp").value   = settings.dp;
+      document.getElementById("set-tmin").value = settings.tmin;
+      document.getElementById("set-tmax").value = settings.tmax;
+      document.getElementById("set-hmin").value = settings.hmin;
+      document.getElementById("set-hmax").value = settings.hmax;
+      const btnOut = document.getElementById("btn-outdoor");
+      btnOut.textContent = "Outdoor Line: " + (settings.showOutdoor ? "On" : "Off");
+      btnOut.classList.toggle("active", !!settings.showOutdoor);
+    }
+
+    function saveSettings() {
+      settings.cold = parseFloat(document.getElementById("set-cold").value) || 18.0;
+      settings.damp = parseFloat(document.getElementById("set-damp").value) || 65;
+      settings.dp   = parseFloat(document.getElementById("set-dp").value)   || 6.5;
+      settings.tmin = parseFloat(document.getElementById("set-tmin").value);
+      settings.tmax = parseFloat(document.getElementById("set-tmax").value);
+      settings.hmin = parseFloat(document.getElementById("set-hmin").value);
+      settings.hmax = parseFloat(document.getElementById("set-hmax").value);
+      try { localStorage.setItem("homeTempsSettings", JSON.stringify(settings)); } catch (e) {}
+      renderAll();
+    }
+
+    function resetSettings() {
+      settings = Object.assign({}, DEFAULT_SETTINGS);
+      try { localStorage.removeItem("homeTempsSettings"); } catch (e) {}
+      applySettingsInputs();
+      renderAll();
+    }
+
+    function toggleSettings() {
+      document.getElementById("settings-drawer").classList.toggle("open");
+    }
+
+    function toggleOutdoor() {
+      settings.showOutdoor = !settings.showOutdoor;
+      try { localStorage.setItem("homeTempsSettings", JSON.stringify(settings)); } catch (e) {}
+      applySettingsInputs();
+      renderAllCharts(lastSlotMap);
+    }
 
     function updateClock() {
       const now = new Date();
       const dayStr = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
-      const timeStr = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      document.getElementById("live-clock").textContent = dayStr + " • " + timeStr;
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-
-    function populateSettingsInputs() {
-      document.getElementById("set-cold").value = cfg.cold;
-      document.getElementById("set-damp").value = cfg.damp;
-      document.getElementById("set-spread").value = cfg.spread;
-      document.getElementById("set-tmin").value = cfg.tmin;
-      document.getElementById("set-tmax").value = cfg.tmax;
-      document.getElementById("set-hmin").value = cfg.hmin;
-      document.getElementById("set-hmax").value = cfg.hmax;
+      const timeStr = now.toLocaleTimeString("en-GB", { hour12: false });
+      document.getElementById("live-clock").textContent = dayStr + " \u2022 " + timeStr;
     }
 
-    function toggleSettings() {
-      document.getElementById("settings-panel").classList.toggle("open");
-    }
-
-    function saveSettings() {
-      cfg.cold = parseFloat(document.getElementById("set-cold").value) || 18.0;
-      cfg.damp = parseFloat(document.getElementById("set-damp").value) || 65;
-      cfg.spread = parseFloat(document.getElementById("set-spread").value) || 6.5;
-      cfg.tmin = parseFloat(document.getElementById("set-tmin").value);
-      cfg.tmax = parseFloat(document.getElementById("set-tmax").value);
-      cfg.hmin = parseFloat(document.getElementById("set-hmin").value);
-      cfg.hmax = parseFloat(document.getElementById("set-hmax").value);
-      localStorage.setItem("homeTempsLiveCfg", JSON.stringify(cfg));
-      renderCards(cachedHistory, cachedLatestTs);
-      renderAllCharts(cachedSlots);
-    }
-
-    function resetSettings() {
-      cfg = Object.assign({}, DEFAULT_CFG);
-      localStorage.removeItem("homeTempsLiveCfg");
-      populateSettingsInputs();
-      renderCards(cachedHistory, cachedLatestTs);
-      renderAllCharts(cachedSlots);
-    }
-
-    function toggleOutdoor() {
-      showOutdoor = !showOutdoor;
-      const btn = document.getElementById("btn-outdoor");
-      btn.textContent = "Outdoor Line: " + (showOutdoor ? "On" : "Off");
-      btn.classList.toggle("active", showOutdoor);
-      renderAllCharts(cachedSlots);
-    }
-
-    function clearRoomFilter() {
-      selectedRoom = null;
-      document.getElementById("btn-clear-filter").style.display = "none";
-      renderCards(cachedHistory, cachedLatestTs);
-      renderAllCharts(cachedSlots);
-    }
-
-    function formatDatePrefix(dateObj) {
+    function getArchiveCandidates(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, "0");
       const d = String(dateObj.getDate()).padStart(2, "0");
-      return "Archive_" + y + "_" + m + "_" + d;
-    }
-
-    function getDayArchiveFiles(dateObj) {
-      const base = formatDatePrefix(dateObj);
+      const base = "Archive_" + y + "_" + m + "_" + d;
       return [base + ".csv", base + "_00.csv", base + "_06.csv", base + "_12.csv", base + "_18.csv"];
     }
 
     function calcDewPoint(tempC, rh) {
-      const alpha = Math.log(rh / 100) + (17.625 * tempC) / (243.04 + tempC);
-      return (243.04 * alpha) / (17.625 - alpha);
+      const a = 17.625, b = 243.04;
+      const alpha = Math.log(rh / 100) + (a * tempC) / (b + tempC);
+      return (b * alpha) / (a - alpha);
     }
 
     function snap15(tsStr) {
@@ -252,152 +253,134 @@
       }
     }
 
-    async function fetchIslehamWeather() {
+    async function loadIslehamWeather() {
       try {
-        const url = "https://api.open-meteo.com/v1/forecast?latitude=52.3429&longitude=0.4121&current=temperature_2m,relative_humidity_2m&hourly=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min&past_days=1&forecast_days=1&timezone=Europe%2FLondon";
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=52.3429&longitude=0.4121&current=temperature_2m,relative_humidity_2m&hourly=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min&past_days=1&forecast_days=1&timezone=auto";
         const res = await fetch(url);
         if (!res.ok) return;
         const data = await res.json();
-        if (data.current) {
-          const curT = data.current.temperature_2m.toFixed(1);
-          const curH = Math.round(data.current.relative_humidity_2m);
-          let hlText = "";
-          if (data.daily && data.daily.temperature_2m_max && data.daily.temperature_2m_max.length >= 2) {
-            const hi = data.daily.temperature_2m_max[1].toFixed(0);
-            const lo = data.daily.temperature_2m_min[1].toFixed(0);
-            hlText = " • Forecast H: " + hi + "° L: " + lo + "°";
-          }
-          document.getElementById("weather-pill").textContent = "Isleham: " + curT + "°C • " + curH + "% RH" + hlText;
-        }
-        outdoorHourly.clear();
-        if (data.hourly && data.hourly.time) {
+        const cur = data.current || {};
+        const daily = data.daily || {};
+        const hi = daily.temperature_2m_max && daily.temperature_2m_max.length ? daily.temperature_2m_max[daily.temperature_2m_max.length - 1] : null;
+        const lo = daily.temperature_2m_min && daily.temperature_2m_min.length ? daily.temperature_2m_min[daily.temperature_2m_min.length - 1] : null;
+        const curT = typeof cur.temperature_2m === "number" ? cur.temperature_2m.toFixed(1) + "\u00B0C" : "--";
+        const curH = typeof cur.relative_humidity_2m === "number" ? cur.relative_humidity_2m.toFixed(0) + "%" : "--";
+        const hlTxt = (hi !== null && lo !== null) ? " \u2022 H: " + hi.toFixed(0) + "\u00B0 L: " + lo.toFixed(0) + "\u00B0" : "";
+        document.getElementById("weather-pill").textContent = "Isleham: " + curT + " \u2022 " + curH + " RH" + hlTxt;
+
+        outdoorHourly = {};
+        if (data.hourly && Array.isArray(data.hourly.time)) {
           for (let i = 0; i < data.hourly.time.length; i++) {
             const key = data.hourly.time[i].replace("T", " ").slice(0, 13);
-            outdoorHourly.set(key, {
+            outdoorHourly[key] = {
               temp: data.hourly.temperature_2m[i],
               hum: data.hourly.relative_humidity_2m[i]
-            });
+            };
           }
         }
+        if (lastSlotMap.size > 0) renderAllCharts(lastSlotMap);
       } catch (e) {
         document.getElementById("weather-pill").textContent = "Isleham Weather: Unavailable";
       }
     }
 
     async function loadDashboard() {
-      await fetchIslehamWeather();
       const now = new Date();
       const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-      const twoDaysAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000);
-      const files = [
-        ...getDayArchiveFiles(twoDaysAgo),
-        ...getDayArchiveFiles(yesterday),
-        ...getDayArchiveFiles(now)
-      ];
+      const dayBefore = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+      const files = [].concat(
+        getArchiveCandidates(dayBefore),
+        getArchiveCandidates(yesterday),
+        getArchiveCandidates(now)
+      );
 
       const texts = await Promise.all(files.map(fetchArchiveText));
-      const allLines = texts.join("
-").split(/?
-/);
+      const allLines = texts.join("\n").split(/\r?\n/);
 
-      const cutoff24hMs = now.getTime() - 24 * 60 * 60 * 1000;
-      const cutoff50hMs = now.getTime() - 50 * 60 * 60 * 1000;
+      const cutoff24Ms = now.getTime() - 24 * 60 * 60 * 1000;
+      const cutoff26Ms = now.getTime() - 26 * 60 * 60 * 1000;
       const roomHistory = {};
       const slotMap = new Map();
       let latestTimestamp = "";
 
       for (const line of allLines) {
         if (!line || line.startsWith("Room")) continue;
-        const parts = line.split(",");
-        if (parts.length < 5) continue;
+        const p = line.split(",");
+        if (p.length < 5) continue;
 
-        const room = parts[0].trim();
-        const ts = parts[1].trim();
-        const temp = parseFloat(parts[2]);
-        const hum = parseFloat(parts[3]);
-        const batt = parseInt(parts[4], 10);
+        const room = p[0].trim();
+        const ts   = p[1].trim();
+        const temp = parseFloat(p[2]);
+        const hum  = parseFloat(p[3]);
+        const batt = parseInt(p[4], 10);
         if (isNaN(temp) || isNaN(hum)) continue;
 
         const parsedDate = new Date(ts.replace(" ", "T"));
         const ms = parsedDate.getTime();
-        if (isNaN(ms) || ms < cutoff50hMs) continue;
+        if (isNaN(ms) || ms < cutoff26Ms) continue;
 
+        if (!latestTimestamp || ts > latestTimestamp) latestTimestamp = ts;
         if (!roomHistory[room]) roomHistory[room] = [];
         roomHistory[room].push({ ts, ms, temp, hum, batt });
 
-        if (ms >= cutoff24hMs) {
-          if (!latestTimestamp || ts > latestTimestamp) latestTimestamp = ts;
+        if (ms >= cutoff24Ms) {
           const slot = snap15(ts);
           if (!slotMap.has(slot)) slotMap.set(slot, {});
           slotMap.get(slot)[room] = { temp, hum };
         }
       }
 
-      cachedHistory = roomHistory;
-      cachedSlots = slotMap;
-      cachedLatestTs = latestTimestamp;
+      lastRoomHistory = roomHistory;
+      lastSlotMap = slotMap;
+      lastLatestTs = latestTimestamp;
 
       document.getElementById("last-updated").textContent =
-        latestTimestamp ? "Last logged: " + latestTimestamp : "No readings found in last 24h";
+        latestTimestamp ? "Last logged: " + latestTimestamp + " (24h rolling archive)" : "No readings found in last 24h";
 
-      renderSummaryBar(roomHistory, now.getTime() - 24 * 60 * 60 * 1000);
-      renderCards(roomHistory, latestTimestamp);
-      renderAllCharts(slotMap);
+      renderAll();
     }
 
-    function renderSummaryBar(roomHistory, cutoff24hMs) {
-      let sumT = 0, sumH = 0, count = 0;
-      let warmest = null, coolest = null, dampest = null, closestCond = null;
+    function renderAll() {
+      renderSummary(lastRoomHistory);
+      renderCards(lastRoomHistory, lastLatestTs);
+      renderAllCharts(lastSlotMap);
+    }
+
+    function renderSummary(roomHistory) {
+      let sumT = 0, count = 0;
+      let warm = null, cool = null, damp = null, closestDp = null;
 
       for (const r of ROOM_CONFIG) {
-        const list = (roomHistory[r.key] || []).filter(x => x.ms >= cutoff24hMs).sort((a, b) => a.ms - b.ms);
+        const list = (roomHistory[r.key] || []).slice().sort((a, b) => a.ts.localeCompare(b.ts));
         if (!list.length) continue;
         const d = list[list.length - 1];
-        const spread = d.temp - calcDewPoint(d.temp, d.hum);
         sumT += d.temp;
-        sumH += d.hum;
         count++;
-        if (!warmest || d.temp > warmest.val) warmest = { label: r.label, val: d.temp };
-        if (!coolest || d.temp < coolest.val) coolest = { label: r.label, val: d.temp };
-        if (!dampest || d.hum > dampest.val) dampest = { label: r.label, val: d.hum };
-        if (!closestCond || spread < closestCond.val) closestCond = { label: r.label, val: spread };
+        if (!warm || d.temp > warm.val) warm = { label: r.label, val: d.temp };
+        if (!cool || d.temp < cool.val) cool = { label: r.label, val: d.temp };
+        if (!damp || d.hum > damp.val) damp = { label: r.label, val: d.hum };
+        const gap = d.temp - calcDewPoint(d.temp, d.hum);
+        if (!closestDp || gap < closestDp.val) closestDp = { label: r.label, val: gap };
       }
 
-      document.getElementById("sum-avg").textContent = count ? (sumT / count).toFixed(1) + "°C • " + Math.round(sumH / count) + "%" : "--";
-      document.getElementById("sum-warm").textContent = warmest ? warmest.label + " (" + warmest.val.toFixed(1) + "°C)" : "--";
-      document.getElementById("sum-cool").textContent = coolest ? coolest.label + " (" + coolest.val.toFixed(1) + "°C)" : "--";
-      document.getElementById("sum-hum").textContent = dampest ? dampest.label + " (" + Math.round(dampest.val) + "%)" : "--";
-      document.getElementById("sum-cond").textContent = closestCond ? closestCond.label + " (" + closestCond.val.toFixed(1) + "° gap)" : "--";
+      document.getElementById("sum-avg").textContent  = count ? (sumT / count).toFixed(1) + "\u00B0C" : "--";
+      document.getElementById("sum-warm").textContent = warm ? warm.label + " (" + warm.val.toFixed(1) + "\u00B0)" : "--";
+      document.getElementById("sum-cool").textContent = cool ? cool.label + " (" + cool.val.toFixed(1) + "\u00B0)" : "--";
+      document.getElementById("sum-hum").textContent  = damp ? damp.label + " (" + damp.val.toFixed(0) + "%)" : "--";
+      document.getElementById("sum-dp").textContent   = closestDp ? closestDp.label + " (" + closestDp.val.toFixed(1) + "\u00B0 gap)" : "--";
     }
 
     function renderCards(roomHistory, latestTimestamp) {
       const container = document.getElementById("room-cards");
       container.innerHTML = "";
-      const cutoff24hMs = Date.now() - 24 * 60 * 60 * 1000;
+      const cutoff24Ms = Date.now() - 24 * 60 * 60 * 1000;
       const latestMs = latestTimestamp ? new Date(latestTimestamp.replace(" ", "T")).getTime() : 0;
 
       for (const r of ROOM_CONFIG) {
-        const fullList = (roomHistory[r.key] || []).sort((a, b) => a.ms - b.ms);
-        const list24 = fullList.filter(x => x.ms >= cutoff24hMs);
+        const fullList = (roomHistory[r.key] || []).slice().sort((a, b) => a.ts.localeCompare(b.ts));
+        const list24 = fullList.filter(x => x.ms >= cutoff24Ms);
         const d = list24.length ? list24[list24.length - 1] : null;
         const prev = list24.length >= 2 ? list24[list24.length - 2] : null;
-
-        let yestText = "";
-        if (d) {
-          const targetYestMs = d.ms - 24 * 60 * 60 * 1000;
-          let bestMatch = null;
-          let bestDiff = 45 * 60 * 1000;
-          for (const item of fullList) {
-            const diff = Math.abs(item.ms - targetYestMs);
-            if (diff <= bestDiff) {
-              bestDiff = diff;
-              bestMatch = item;
-            }
-          }
-          if (bestMatch) {
-            yestText = '<span class="yest-temp" title="Yesterday at ' + bestMatch.ts.slice(11, 16) + '">(' + bestMatch.temp.toFixed(1) + '°)</span>';
-          }
-        }
 
         let highT = null, lowT = null;
         for (const item of list24) {
@@ -405,55 +388,69 @@
           if (lowT === null || item.temp < lowT) lowT = item.temp;
         }
 
-        let trendSymbol = "→", trendClass = "flat", diffTitle = "Steady vs previous reading";
-        if (d && prev) {
-          const diff = d.temp - prev.temp;
-          if (diff > 0.05) { trendSymbol = "↑"; trendClass = "up"; diffTitle = "+" + diff.toFixed(1) + "°C since " + prev.ts.slice(11, 16); }
-          else if (diff < -0.05) { trendSymbol = "↓"; trendClass = "down"; diffTitle = diff.toFixed(1) + "°C since " + prev.ts.slice(11, 16); }
+        let yestStr = "";
+        if (d) {
+          const targetMs = d.ms - 24 * 60 * 60 * 1000;
+          let best = null, bestDiff = 45 * 60 * 1000;
+          for (const item of fullList) {
+            const diff = Math.abs(item.ms - targetMs);
+            if (diff <= bestDiff) {
+              bestDiff = diff;
+              best = item;
+            }
+          }
+          if (best) yestStr = '<span class="yest-temp">(' + best.temp.toFixed(1) + '\u00B0)</span>';
         }
 
-        const cold = d && d.temp < cfg.cold;
-        const isStale = !d || (latestMs - d.ms > 10 * 60 * 1000);
-        const staleTag = d && isStale ? '<span class="stale-tag">⚠ ' + d.ts.slice(11, 16) + '</span>' : (!d ? '<span class="stale-tag">⚠ No data</span>' : "");
+        let trendSymbol = "\u2192", trendClass = "flat";
+        if (d && prev) {
+          const diff = d.temp - prev.temp;
+          if (diff > 0.05) { trendSymbol = "\u2191"; trendClass = "up"; }
+          else if (diff < -0.05) { trendSymbol = "\u2193"; trendClass = "down"; }
+        }
+
+        const cold = d && d.temp < settings.cold;
         const lowBatt = d && !isNaN(d.batt) && d.batt <= 15;
+        const roomMs = d ? d.ms : 0;
+        const isStale = !d || (latestMs - roomMs > 10 * 60 * 1000);
+        const staleTag = d && isStale
+          ? '<span class="stale-tag">\u26A0 ' + d.ts.slice(11, 16) + '</span>'
+          : (!d ? '<span class="stale-tag">\u26A0 No data</span>' : "");
+
         const dpNum = d ? calcDewPoint(d.temp, d.hum) : null;
         const dp = dpNum !== null ? dpNum.toFixed(1) : "--";
         const spread = dpNum !== null ? (d.temp - dpNum) : 99;
-        const dpCls = spread <= (cfg.spread - 2) ? "dp-risk" : (spread <= cfg.spread ? "dp-warn" : "");
-        const humCls = !d ? "" : (d.hum < 40 ? "hum-low" : (d.hum > 60 ? "hum-high" : "hum-ok"));
+        const dpCls = spread <= (settings.dp - 2.0) ? "dp-risk" : (spread <= settings.dp ? "dp-warn" : "");
+        const humCls = !d ? "" : (d.hum < 40 ? "hum-low" : (d.hum > settings.damp ? "hum-high" : "hum-ok"));
+
+        const isSel = selectedRoom === r.key;
+        const isDim = selectedRoom !== null && !isSel;
 
         const card = document.createElement("div");
-        let cls = "card";
-        if (cold) cls += " cold";
-        if (isStale) cls += " stale";
-        if (selectedRoom === r.key) cls += " selected";
-        else if (selectedRoom && selectedRoom !== r.key) cls += " dimmed";
-        card.className = cls;
-
-        card.onclick = function() {
+        card.className = "card" + (cold ? " cold" : "") + (isStale ? " stale" : "") + (isSel ? " selected" : "") + (isDim ? " dimmed" : "");
+        card.onclick = () => {
           selectedRoom = (selectedRoom === r.key) ? null : r.key;
-          document.getElementById("btn-clear-filter").style.display = selectedRoom ? "inline-block" : "none";
-          renderCards(cachedHistory, cachedLatestTs);
-          renderAllCharts(cachedSlots);
+          renderCards(lastRoomHistory, lastLatestTs);
+          renderAllCharts(lastSlotMap);
         };
 
         card.innerHTML =
           '<div class="card-header">' +
             '<span class="card-room">' + r.label + staleTag + '</span>' +
-            '<span class="card-batt' + (lowBatt ? ' low' : '') + '">&#128267; ' + (d && !isNaN(d.batt) ? d.batt + '%' : '--') + '</span>' +
+            '<span class="card-batt' + (lowBatt ? ' low' : '') + '">\uD83D\uDD0B ' + (d && !isNaN(d.batt) ? d.batt + '%' : '--') + '</span>' +
           '</div>' +
           '<div class="card-temp-row">' +
-            '<span class="card-temp">' + (d ? d.temp.toFixed(1) + '°C' : '--') + '</span>' +
-            yestText +
-            (d ? '<span class="trend ' + trendClass + '" title="' + diffTitle + '">' + trendSymbol + '</span>' : '') +
+            '<span class="card-temp">' + (d ? d.temp.toFixed(1) + '\u00B0C' : '--') + '</span>' +
+            yestStr +
+            (d ? '<span class="trend ' + trendClass + '">' + trendSymbol + '</span>' : '') +
           '</div>' +
           '<div class="card-hl">' +
-            '<span class="hl-high">H: ' + (highT !== null ? highT.toFixed(1) + '°' : '--') + '</span>' +
-            '<span class="hl-low">L: ' + (lowT !== null ? lowT.toFixed(1) + '°' : '--') + '</span>' +
+            '<span class="hl-high">H: ' + (highT !== null ? highT.toFixed(1) + '\u00B0' : '--') + '</span>' +
+            '<span class="hl-low">L: ' + (lowT !== null ? lowT.toFixed(1) + '\u00B0' : '--') + '</span>' +
           '</div>' +
           '<div class="card-sub">' +
-            '<span class="' + humCls + '">&#128167; ' + (d ? d.hum.toFixed(0) + '%' : '--') + '</span>' +
-            '<span class="' + dpCls + '">DP: ' + dp + '°C</span>' +
+            '<span class="' + humCls + '">\uD83D\uDCA7 ' + (d ? d.hum.toFixed(0) + '%' : '--') + '</span>' +
+            '<span class="' + dpCls + '">DP: ' + dp + '\u00B0C</span>' +
           '</div>';
         container.appendChild(card);
       }
@@ -461,24 +458,6 @@
 
     function buildChart(canvasId, labels, datasets, refValue, refLabel, yMin, yMax, outdoorField) {
       if (charts[canvasId]) charts[canvasId].destroy();
-
-      if (showOutdoor && outdoorHourly.size > 0) {
-        datasets.push({
-          label: "Isleham Outside",
-          data: labels.map(l => {
-            const hrKey = l.slice(0, 13);
-            const rec = outdoorHourly.get(hrKey);
-            return rec ? rec[outdoorField] : null;
-          }),
-          borderColor: "#79c0ff",
-          borderDash: [3, 3],
-          borderWidth: 1.8,
-          pointRadius: 0,
-          spanGaps: true,
-          fill: false
-        });
-      }
-
       datasets.push({
         label: refLabel,
         data: labels.map(() => refValue),
@@ -489,10 +468,26 @@
         fill: false
       });
 
+      if (settings.showOutdoor && Object.keys(outdoorHourly).length > 0) {
+        datasets.push({
+          label: "Isleham Outside",
+          data: labels.map(l => {
+            const hrKey = l.slice(0, 13);
+            return outdoorHourly[hrKey] ? outdoorHourly[hrKey][outdoorField] : null;
+          }),
+          borderColor: "#79c0ff",
+          borderDash: [3, 3],
+          borderWidth: 2,
+          pointRadius: 0,
+          spanGaps: true,
+          tension: 0.25
+        });
+      }
+
       const ctx = document.getElementById(canvasId).getContext("2d");
       charts[canvasId] = new Chart(ctx, {
         type: "line",
-        data: { labels: labels.map(l => l.slice(11)), datasets: datasets },
+        data: { labels: labels.map(l => l.slice(11)), datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -501,9 +496,8 @@
           scales: {
             x: { ticks: { color: "#8b949e", maxTicksLimit: 10 }, grid: { color: "#21262d" } },
             y: {
-              min: showOutdoor ? undefined : yMin,
-              suggestedMin: yMin,
-              suggestedMax: yMax,
+              suggestedMin: isNaN(yMin) ? undefined : yMin,
+              suggestedMax: isNaN(yMax) ? undefined : yMax,
               ticks: { color: "#8b949e" },
               grid: { color: "#21262d" }
             }
@@ -514,31 +508,32 @@
 
     function renderAllCharts(slotMap) {
       const sortedSlots = Array.from(slotMap.keys()).sort();
-      const makeSets = (groupNum, field) => {
-        const list = selectedRoom
-          ? ROOM_CONFIG.filter(r => r.key === selectedRoom)
-          : ROOM_CONFIG.filter(r => r.group === groupNum);
-        return list.map(r => ({
-          label: r.label,
-          data: sortedSlots.map(s => slotMap.get(s)[r.key] ? slotMap.get(s)[r.key][field] : null),
-          borderColor: r.color,
-          backgroundColor: r.color,
-          borderWidth: selectedRoom ? 3 : 2,
-          pointRadius: selectedRoom ? 2.5 : 1.5,
-          spanGaps: true,
-          tension: 0.25
-        }));
-      };
+      const makeSets = (groupNum, field) =>
+        ROOM_CONFIG
+          .filter(r => r.group === groupNum && (selectedRoom === null || selectedRoom === r.key))
+          .map(r => ({
+            label: r.label,
+            data: sortedSlots.map(s => slotMap.get(s)[r.key] ? slotMap.get(s)[r.key][field] : null),
+            borderColor: r.color,
+            backgroundColor: r.color,
+            borderWidth: selectedRoom === r.key ? 3 : 2,
+            pointRadius: 1.5,
+            spanGaps: true,
+            tension: 0.25
+          }));
 
-      buildChart("tempChart1", sortedSlots, makeSets(1, "temp"), cfg.cold, cfg.cold + "°C Alert", cfg.tmin, cfg.tmax, "temp");
-      buildChart("tempChart2", sortedSlots, makeSets(2, "temp"), cfg.cold, cfg.cold + "°C Alert", cfg.tmin, cfg.tmax, "temp");
-      buildChart("humChart1",  sortedSlots, makeSets(1, "hum"),  cfg.damp, cfg.damp + "% Damp Watch", cfg.hmin, cfg.hmax, "hum");
-      buildChart("humChart2",  sortedSlots, makeSets(2, "hum"),  cfg.damp, cfg.damp + "% Damp Watch", cfg.hmin, cfg.hmax, "hum");
+      buildChart("tempChart1", sortedSlots, makeSets(1, "temp"), settings.cold, settings.cold + "\u00B0C Min", settings.tmin, settings.tmax, "temp");
+      buildChart("tempChart2", sortedSlots, makeSets(2, "temp"), settings.cold, settings.cold + "\u00B0C Min", settings.tmin, settings.tmax, "temp");
+      buildChart("humChart1",  sortedSlots, makeSets(1, "hum"),  settings.damp, settings.damp + "% Damp Watch", settings.hmin, settings.hmax, "hum");
+      buildChart("humChart2",  sortedSlots, makeSets(2, "hum"),  settings.damp, settings.damp + "% Damp Watch", settings.hmin, settings.hmax, "hum");
     }
 
-    populateSettingsInputs();
+    applySettingsInputs();
+    updateClock();
+    setInterval(updateClock, 1000);
+    loadIslehamWeather();
     loadDashboard();
-    setInterval(loadDashboard, 5 * 60 * 1000);
+    setInterval(() => { loadDashboard(); loadIslehamWeather(); }, 5 * 60 * 1000);
   </script>
 </body>
 </html>
