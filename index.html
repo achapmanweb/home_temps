@@ -44,8 +44,10 @@
     .card-batt { font-size: 0.82rem; color: #8b949e; }
     .card-batt.low { color: #d29922; font-weight: 700; }
     .card-temp-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
-    .card-temp { font-size: 1.85rem; font-weight: 700; color: #58a6ff; }
-    .card.cold .card-temp { color: #f85149; }
+   .card-temp { font-size: 1.85rem; font-weight: 700; color: #ffa657; }
+.card.cold .card-temp { color: #58a6ff; }
+.card.hot .card-temp  { color: #f85149; }
+
     .yest-temp { font-size: 1.05rem; font-weight: 700; color: #e3b341; }
     .trend { font-size: 1.45rem; font-weight: 800; line-height: 1; }
     .trend.up { color: #ffa657; }
@@ -418,7 +420,9 @@
           else if (diff < -0.05) { trendSymbol = "\u2193"; trendClass = "down"; }
         }
 
-        const cold = d && d.temp < settings.cold;
+       const cold = d && d.temp < settings.cold;
+const hot = d && d.temp > 22;
+
         const lowBatt = d && !isNaN(d.batt) && d.batt <= 15;
         const roomMs = d ? d.ms : 0;
         const isStale = !d || (latestMs - roomMs > 10 * 60 * 1000);
@@ -436,7 +440,8 @@
         const isDim = selectedRoom !== null && !isSel;
 
         const card = document.createElement("div");
-        card.className = "card" + (cold ? " cold" : "") + (isStale ? " stale" : "") + (isSel ? " selected" : "") + (isDim ? " dimmed" : "");
+        card.className = "card" + (cold ? " cold" : "") + (hot ? " hot" : "") + (isStale ? " stale" : "") + (isSel ? " selected" : "") + (isDim ? " dimmed" : "");
+
         card.onclick = () => {
           selectedRoom = (selectedRoom === r.key) ? null : r.key;
           renderCards(lastRoomHistory, lastLatestTs);
