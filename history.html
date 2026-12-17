@@ -496,49 +496,60 @@ th, td { padding: 7px 8px; white-space: nowrap; font-size: 0.85rem; }
       }
     }
 
-    lastSlotMap = slotMap;
-   const totalCycles = use15Min ? Math.max(1, slotMap.size) : Math.max(1, slotMap.size * 4);
-
+       lastSlotMap = slotMap;
+    const sortedRows = [...loadedRows].sort((a, b) => a[1].localeCompare(b[1]));
+    const batchList = [];
+    for (const r of sortedRows) {
+      const ms = new Date(r[1].replace(" ", "T")).getTime();
+      const lastB = batchList[batchList.length - 1];
+      if (!lastB || (ms - lastB.startMs) > 120000) {
+        batchList.push({ ts: r[1].slice(0, 16), startMs: ms, rooms: { [r[0]]: true } });
+      } else {
+        lastB.rooms[r[0]] = true;
+      }
+    }
+    const totalCycles = Math.max(1, batchList.length);
 
     statusEl.textContent = "Loaded " + loadedRows.length.toLocaleString() + " readings across " + totalCycles + " scan cycles (" + (use15Min ? "15-min detail" : "hourly averages") + ").";
-    renderSummaryTable(stats, totalCycles);
+    renderSummaryTable(stats, totalCycles, batchList);
 
-renderCharts(slotMap);
-renderOverlayCharts();
-
+    renderCharts(slotMap);
+    renderOverlayCharts();
   }
-function renderSummaryTable(stats, totalCycles) {
-  const tbody = document.getElementById("summary-body");
-  tbody.innerHTML = "";
-  const recentSlots = Array.from(lastSlotMap.keys()).sort().slice(-96);
-  for (const r of ROOM_CONFIG) {
-    const s = stats[r.key];
-    const tr = document.createElement("tr");
-    if (s.count === 0) {
-      tr.innerHTML = '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td><td colspan="8" style="color:#8b949e;">No data in selected range</td>';
-    } else {
-      const pct = totalCycles > 0 ? Math.min(100, (s.count / totalCycles) * 100) : 0;
-      const pctCls = pct >= 92 ? "log-good" : (pct >= 82 ? "log-warn" : "log-low");
-      let dotsHtml = '<div class="dot-strip">';
-      for (const slot of recentSlots) {
-        const hit = lastSlotMap.get(slot) && lastSlotMap.get(slot)[r.key];
-        dotsHtml += '<span class="scan-dot' + (hit ? ' hit' : '') + '" title="' + slot.slice(5) + ' — ' + r.label + ': ' + (hit ? 'Logged' : 'Missed') + '"></span>';
+
+  function renderSummaryTable(stats, totalCycles, batchList) {
+    const tbody = document.getElementById("summary-body");
+    tbody.innerHTML = "";
+    const recentBatches = (batchList || []).slice(-96);
+    for (const r of ROOM_CONFIG) {
+      const s = stats[r.key];
+      const tr = document.createElement("tr");
+      if (s.count === 0) {
+        tr.innerHTML = '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td><td colspan="8" style="color:#8b949e;">No data in selected range</td>';
+      } else {
+        const hits = Math.min(s.count, totalCycles);
+        const pct = totalCycles > 0 ? Math.min(100, (hits / totalCycles) * 100) : 0;
+        const pctCls = pct >= 92 ? "log-good" : (pct >= 82 ? "log-warn" : "log-low");
+        let dotsHtml = '<div class="dot-strip">';
+        for (const b of recentBatches) {
+          const hit = !!b.rooms[r.key];
+          dotsHtml += '<span class="scan-dot' + (hit ? ' hit' : '') + '" title="' + b.ts.slice(5) + ' — ' + r.label + ': ' + (hit ? 'Logged' : 'Missed') + '"></span>';
+        }
+        dotsHtml += '</div>';
+        tr.innerHTML =
+          '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td>' +
+          '<td>' + s.minT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.minTTs.slice(5, 16) + '</span></td>' +
+          '<td><strong>' + (s.sumT / s.count).toFixed(1) + '&deg;C</strong></td>' +
+          '<td>' + s.maxT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.maxTTs.slice(5, 16) + '</span></td>' +
+          '<td>' + s.minH.toFixed(0) + '%<span class="sub-ts">' + s.minHTs.slice(5, 16) + '</span></td>' +
+          '<td><strong>' + (s.sumH / s.count).toFixed(0) + '%</strong></td>' +
+          '<td>' + s.maxH.toFixed(0) + '%<span class="sub-ts">' + s.maxHTs.slice(5, 16) + '</span></td>' +
+          '<td class="' + pctCls + '">' + pct.toFixed(1) + '% <span style="font-weight:400; color:#8b949e;">(' + hits + '/' + totalCycles + ')</span></td>' +
+          '<td>' + dotsHtml + '</td>';
       }
-      dotsHtml += '</div>';
-      tr.innerHTML =
-        '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td>' +
-        '<td>' + s.minT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.minTTs.slice(5, 16) + '</span></td>' +
-        '<td><strong>' + (s.sumT / s.count).toFixed(1) + '&deg;C</strong></td>' +
-        '<td>' + s.maxT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.maxTTs.slice(5, 16) + '</span></td>' +
-        '<td>' + s.minH.toFixed(0) + '%<span class="sub-ts">' + s.minHTs.slice(5, 16) + '</span></td>' +
-        '<td><strong>' + (s.sumH / s.count).toFixed(0) + '%</strong></td>' +
-        '<td>' + s.maxH.toFixed(0) + '%<span class="sub-ts">' + s.maxHTs.slice(5, 16) + '</span></td>' +
-        '<td class="' + pctCls + '">' + pct.toFixed(1) + '% <span style="font-weight:400; color:#8b949e;">(' + s.count + '/' + totalCycles + ')</span></td>' +
-        '<td>' + dotsHtml + '</td>';
+      tbody.appendChild(tr);
     }
-    tbody.appendChild(tr);
   }
-}
 
 
   function buildChart(canvasId, labels, datasets, refVal, refLabel, yMin, yMax) {
