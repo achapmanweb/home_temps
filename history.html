@@ -72,7 +72,13 @@
     .overlay-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     @media (max-width: 1200px) { .overlay-charts { grid-template-columns: 1fr; } }
     .overlay-box { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 12px; }
-    .overlay-box h3 { font-size: 0.88rem; color: #c9d1d9; margin-bottom: 8px; }
+   .overlay-box h3 { font-size: 0.88rem; color: #c9d1d9; margin-bottom: 8px; }
+th, td { padding: 7px 8px; white-space: nowrap; font-size: 0.85rem; }
+.dot-strip { display: flex; gap: 2px; align-items: center; }
+.scan-dot { width: 4px; height: 13px; border-radius: 1px; background: #da3633; opacity: 0.85; flex-shrink: 0; }
+.scan-dot.hit { background: #3fb950; opacity: 1; }
+</style>
+
   </style>
 </head>
 <body>
@@ -139,6 +145,8 @@
           <th>Avg Hum</th>
           <th>Max Hum</th>
           <th>Logged %</th>
+          <th>Last 96 Scans (Green = Hit, Red = Miss)</th>
+
         </tr>
       </thead>
       <tbody id="summary-body"></tbody>
@@ -499,31 +507,39 @@ renderCharts(slotMap);
 renderOverlayCharts();
 
   }
-
-  function renderSummaryTable(stats, totalCycles) {
-    const tbody = document.getElementById("summary-body");
-    tbody.innerHTML = "";
-    for (const r of ROOM_CONFIG) {
-      const s = stats[r.key];
-      const tr = document.createElement("tr");
-      if (s.count === 0) {
-        tr.innerHTML = '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td><td colspan="7" style="color:#8b949e;">No data in selected range</td>';
-      } else {
-        const pct = totalCycles > 0 ? Math.min(100, (s.count / totalCycles) * 100) : 0;
-        const pctCls = pct >= 92 ? "log-good" : (pct >= 82 ? "log-warn" : "log-low");
-        tr.innerHTML =
-          '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td>' +
-          '<td>' + s.minT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.minTTs.slice(5, 16) + '</span></td>' +
-          '<td><strong>' + (s.sumT / s.count).toFixed(1) + '&deg;C</strong></td>' +
-          '<td>' + s.maxT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.maxTTs.slice(5, 16) + '</span></td>' +
-          '<td>' + s.minH.toFixed(0) + '%<span class="sub-ts">' + s.minHTs.slice(5, 16) + '</span></td>' +
-          '<td><strong>' + (s.sumH / s.count).toFixed(0) + '%</strong></td>' +
-          '<td>' + s.maxH.toFixed(0) + '%<span class="sub-ts">' + s.maxHTs.slice(5, 16) + '</span></td>' +
-          '<td class="' + pctCls + '">' + pct.toFixed(1) + '% <span style="font-weight:400; color:#8b949e;">(' + s.count + '/' + totalCycles + ')</span></td>';
+function renderSummaryTable(stats, totalCycles) {
+  const tbody = document.getElementById("summary-body");
+  tbody.innerHTML = "";
+  const recentSlots = Array.from(lastSlotMap.keys()).sort().slice(-96);
+  for (const r of ROOM_CONFIG) {
+    const s = stats[r.key];
+    const tr = document.createElement("tr");
+    if (s.count === 0) {
+      tr.innerHTML = '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td><td colspan="8" style="color:#8b949e;">No data in selected range</td>';
+    } else {
+      const pct = totalCycles > 0 ? Math.min(100, (s.count / totalCycles) * 100) : 0;
+      const pctCls = pct >= 92 ? "log-good" : (pct >= 82 ? "log-warn" : "log-low");
+      let dotsHtml = '<div class="dot-strip">';
+      for (const slot of recentSlots) {
+        const hit = lastSlotMap.get(slot) && lastSlotMap.get(slot)[r.key];
+        dotsHtml += '<span class="scan-dot' + (hit ? ' hit' : '') + '" title="' + slot.slice(5) + ' — ' + r.label + ': ' + (hit ? 'Logged' : 'Missed') + '"></span>';
       }
-      tbody.appendChild(tr);
+      dotsHtml += '</div>';
+      tr.innerHTML =
+        '<td><span class="dot" style="background:' + r.color + '"></span>' + r.label + '</td>' +
+        '<td>' + s.minT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.minTTs.slice(5, 16) + '</span></td>' +
+        '<td><strong>' + (s.sumT / s.count).toFixed(1) + '&deg;C</strong></td>' +
+        '<td>' + s.maxT.toFixed(1) + '&deg;C<span class="sub-ts">' + s.maxTTs.slice(5, 16) + '</span></td>' +
+        '<td>' + s.minH.toFixed(0) + '%<span class="sub-ts">' + s.minHTs.slice(5, 16) + '</span></td>' +
+        '<td><strong>' + (s.sumH / s.count).toFixed(0) + '%</strong></td>' +
+        '<td>' + s.maxH.toFixed(0) + '%<span class="sub-ts">' + s.maxHTs.slice(5, 16) + '</span></td>' +
+        '<td class="' + pctCls + '">' + pct.toFixed(1) + '% <span style="font-weight:400; color:#8b949e;">(' + s.count + '/' + totalCycles + ')</span></td>' +
+        '<td>' + dotsHtml + '</td>';
     }
+    tbody.appendChild(tr);
   }
+}
+
 
   function buildChart(canvasId, labels, datasets, refVal, refLabel, yMin, yMax) {
     if (charts[canvasId]) charts[canvasId].destroy();
