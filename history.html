@@ -203,11 +203,16 @@ th, td { padding: 7px 8px; white-space: nowrap; font-size: 0.85rem; }
         <h3 id="ov-hum-title">Humidity (%)</h3>
         <div class="canvas-wrap"><canvas id="ovHumChart"></canvas></div>
       </div>
-      <div class="overlay-box">
-        <h3 id="ov-spread-title">Condensation Buffer (&deg;C)</h3>
-        <div class="canvas-wrap"><canvas id="ovSpreadChart"></canvas></div>
-      </div>
+         <div class="overlay-box">
+      <h3 id="ov-spread-title">Condensation Buffer (&deg;C)</h3>
+      <div class="canvas-wrap"><canvas id="ovSpreadChart"></canvas></div>
     </div>
+    <div class="overlay-box">
+      <h3 id="ov-dp-title">Dew Point (&deg;C)</h3>
+      <div class="canvas-wrap"><canvas id="ovDpChart"></canvas></div>
+    </div>
+  </div>
+
   </div>
 </div>
 
@@ -664,6 +669,7 @@ th, td { padding: 7px 8px; white-space: nowrap; font-size: 0.85rem; }
     document.getElementById("ov-temp-title").textContent = roomMeta.label + " — Temperature (°C)";
     document.getElementById("ov-hum-title").textContent = roomMeta.label + " — Humidity (%)";
     document.getElementById("ov-spread-title").textContent = roomMeta.label + " — Condensation Buffer (°C)";
+document.getElementById("ov-dp-title").textContent = roomMeta.label + " - Dew Point (°C)";
 
     const clockLabels = [];
     for (let h = 0; h < 24; h++) {
@@ -673,7 +679,7 @@ th, td { padding: 7px 8px; white-space: nowrap; font-size: 0.85rem; }
     }
 
     const offsets = Array.from(overlayDaysEnabled).sort((a, b) => a - b);
-    const tSets = [], hSets = [], sSets = [];
+        const tSets = [], hSets = [], sSets = [], dpSets = [];
 
     for (const offset of offsets) {
       const d = new Date();
@@ -683,10 +689,12 @@ th, td { padding: 7px 8px; white-space: nowrap; font-size: 0.85rem; }
       for (const row of dayRows) {
         if (row.room !== overlayRoom) continue;
         const cSlot = snapClock15(row.ts);
-        const cur = bucket.get(cSlot) || { sumT: 0, sumH: 0, sumS: 0, n: 0 };
+        const cur = bucket.get(cSlot) || { sumT: 0, sumH: 0, sumS: 0, sumDp: 0, n: 0 };
+        const dp = calcDewPoint(row.temp, row.hum);
         cur.sumT += row.temp;
         cur.sumH += row.hum;
-        cur.sumS += (row.temp - calcDewPoint(row.temp, row.hum));
+        cur.sumS += (row.temp - dp);
+        cur.sumDp += dp;
         cur.n++;
         bucket.set(cSlot, cur);
       }
@@ -707,11 +715,13 @@ th, td { padding: 7px 8px; white-space: nowrap; font-size: 0.85rem; }
       tSets.push(Object.assign({}, baseStyle, { data: clockLabels.map(c => bucket.has(c) ? +(bucket.get(c).sumT / bucket.get(c).n).toFixed(1) : null) }));
       hSets.push(Object.assign({}, baseStyle, { data: clockLabels.map(c => bucket.has(c) ? +(bucket.get(c).sumH / bucket.get(c).n).toFixed(1) : null) }));
       sSets.push(Object.assign({}, baseStyle, { data: clockLabels.map(c => bucket.has(c) ? +(bucket.get(c).sumS / bucket.get(c).n).toFixed(1) : null) }));
+      dpSets.push(Object.assign({}, baseStyle, { data: clockLabels.map(c => bucket.has(c) ? +(bucket.get(c).sumDp / bucket.get(c).n).toFixed(1) : null) }));
     }
 
     buildChart("ovTempChart", clockLabels, tSets, parseFloat(cfg.tempRef), cfg.tempRef + "°C Ref", undefined, undefined);
     buildChart("ovHumChart", clockLabels, hSets, parseFloat(cfg.humRef), cfg.humRef + "% Damp Watch", undefined, undefined);
     buildChart("ovSpreadChart", clockLabels, sSets, parseFloat(cfg.spreadRef), cfg.spreadRef + "°C Cond. Watch", undefined, undefined);
+    buildChart("ovDpChart", clockLabels, dpSets, NaN, "", undefined, undefined);
   }
 
   function downloadCsv() {
